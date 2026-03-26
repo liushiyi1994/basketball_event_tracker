@@ -61,6 +61,63 @@ def test_detect_shot_attempts_classifies_hoop_aligned_upward_release():
     assert shots[0].label == "shot_attempt"
 
 
+def test_detect_shot_attempts_caps_end_frame_by_available_frame_range():
+    possessions = [
+        PossessionState(
+            video_id="demo",
+            frame_idx=1,
+            ball_owner_track_id=4,
+            owner_conf=0.9,
+            state="controlled",
+            source="stub",
+        ),
+        PossessionState(
+            video_id="demo",
+            frame_idx=2,
+            ball_owner_track_id=None,
+            owner_conf=0.3,
+            state="loose",
+            source="stub",
+        ),
+        PossessionState(
+            video_id="demo",
+            frame_idx=3,
+            ball_owner_track_id=None,
+            owner_conf=0.2,
+            state="loose",
+            source="stub",
+        ),
+    ]
+    balls = [
+        BallObservation(video_id="demo", frame_idx=1, x=60, y=150, conf=0.95, vx=0, vy=-5, source="stub"),
+        BallObservation(video_id="demo", frame_idx=3, x=64, y=126, conf=0.95, vx=0, vy=-6, source="stub"),
+        BallObservation(video_id="demo", frame_idx=2, x=62, y=138, conf=0.95, vx=0, vy=-6, source="stub"),
+    ]
+    hoops = [
+        HoopObservation(
+            video_id="demo",
+            frame_idx=frame_idx,
+            bbox_xyxy=(50, 100, 70, 110),
+            conf=0.99,
+            source="stub",
+        )
+        for frame_idx in (1, 2, 3)
+    ]
+
+    shots = detect_shot_attempts(
+        "demo",
+        balls,
+        possessions,
+        hoops,
+        shot_upward_velocity_threshold=-2.0,
+        shot_hoop_alignment_px=20.0,
+        shot_max_duration_frames=12,
+    )
+
+    assert len(shots) == 1
+    assert shots[0].end_frame == 3
+
+
 def test_detect_passes_requires_owner_change_and_non_shot_flight():
     possessions = [
         PossessionState(

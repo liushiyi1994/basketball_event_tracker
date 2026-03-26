@@ -16,7 +16,7 @@ def detect_shot_attempts(
     ball_by_frame = {ball.frame_idx: ball for ball in balls}
     hoop_by_frame = {hoop.frame_idx: hoop for hoop in hoops}
     results: list[EventCandidate] = []
-    last_ball_frame = balls[-1].frame_idx if balls else 0
+    last_ball_frame = max(ball_by_frame) if ball_by_frame else 0
 
     for index, possession in enumerate(possessions[:-1]):
         if possession.ball_owner_track_id is None:
