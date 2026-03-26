@@ -52,9 +52,12 @@ def detect_made_baskets(
         if state is ScoringState.BALL_ABOVE_HOOP and y1 <= ball.y <= y2:
             state = ScoringState.BALL_CROSSING_HOOP
             peak_frame = ball.frame_idx
-            continue
 
         if state is ScoringState.BALL_CROSSING_HOOP and ball.y > y2:
+            state = ScoringState.BALL_BELOW_HOOP
+
+        if state is ScoringState.BALL_BELOW_HOOP and ball.y >= (y2 + config.below_margin_px):
+            state = ScoringState.MADE
             results.append(
                 EventCandidate(
                     video_id=video_id,
