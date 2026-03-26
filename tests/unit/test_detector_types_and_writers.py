@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from src.detectors.types import DetectorDiagnostics
+from src.detectors.errors import DetectorError, DetectorInitError, DetectorRuntimeError, DetectorSelectionError
+from src.detectors.types import DetectorDiagnostics, ProposalBox
 from src.export.writer import write_detector_diagnostics, write_hoop_tracks
 from src.io.config import load_config
 from src.io.jsonl import read_json, read_jsonl
@@ -8,11 +9,17 @@ from src.io.schema import HoopObservation
 
 
 def test_detector_config_and_artifact_writers_round_trip(tmp_path):
+    default_config = load_config(Path("configs/default.yaml"))
     config = load_config(Path("configs/detector_bakeoff.yaml"))
 
+    assert default_config["detectors"]["mode"] == "synthetic"
+    assert default_config["detectors"]["device"] == "cpu"
     assert config["detectors"]["mode"] == "off_the_shelf"
     assert config["detectors"]["device"] == "cuda"
     assert config["detectors"]["evaluation"]["manifest_path"] == "tests/fixtures/detectors/bakeoff_manifest.json"
+    assert config["detectors"]["candidates"]["ball"][0]["name"] == "yolo26_s"
+    assert config["detectors"]["candidates"]["hoop"][0]["name"] == "yolo26_s_control"
+    assert config["detectors"]["candidates"]["hoop"][0]["class_names"] == ["sports ball"]
 
     hoops = [
         HoopObservation(video_id="demo", frame_idx=1, bbox_xyxy=(10.0, 20.0, 30.0, 40.0), conf=0.9, source="stabilized"),
@@ -39,3 +46,34 @@ def test_detector_config_and_artifact_writers_round_trip(tmp_path):
     saved = read_json(output_dir / "detector_diagnostics.json")
     assert saved["backend_name"] == "mock_hoop"
     assert saved["rejection_counts"]["low_conf"] == 4
+
+
+def test_detector_types_and_error_contracts_exist():
+    proposal = ProposalBox(
+        frame_idx=7,
+        bbox_xyxy=(11.0, 21.0, 31.0, 41.0),
+        conf=0.85,
+        label="hoop",
+        backend_name="mock_backend",
+        source="mock_source",
+    )
+
+    assert proposal.to_dict() == {
+        "frame_idx": 7,
+        "bbox_xyxy": [11.0, 21.0, 31.0, 41.0],
+        "conf": 0.85,
+        "label": "hoop",
+        "backend_name": "mock_backend",
+        "source": "mock_source",
+    }
+
+    init_error = DetectorInitError("init failed")
+    runtime_error = DetectorRuntimeError("runtime failed")
+    selection_error = DetectorSelectionError("selection failed")
+
+    assert isinstance(init_error, DetectorError)
+    assert isinstance(runtime_error, DetectorError)
+    assert isinstance(selection_error, DetectorError)
+    assert str(init_error) == "init failed"
+    assert str(runtime_error) == "runtime failed"
+    assert str(selection_error) == "selection failed"
