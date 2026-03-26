@@ -6,6 +6,13 @@ from pathlib import Path
 import yaml
 
 
+def _resolve_repo_path(path: str | Path) -> Path:
+    resolved = Path(path)
+    if not resolved.is_absolute():
+        resolved = Path(__file__).resolve().parents[2] / resolved
+    return resolved.resolve()
+
+
 def _load_yaml_mapping(handle, *, source: Path) -> dict[str, object]:
     data = yaml.safe_load(handle)
     if data is None:
@@ -26,17 +33,12 @@ def _deep_merge(base: dict[str, object], override: dict[str, object]) -> dict[st
 
 
 def load_config(path: str | Path, *, default_path: str | Path = "configs/default.yaml") -> dict[str, object]:
-    config_path = Path(path)
-    base_path = Path(default_path)
-    if not base_path.is_absolute():
-        base_path = Path(__file__).resolve().parents[2] / base_path
-
-    base_path = base_path.resolve()
+    config_path = _resolve_repo_path(path)
+    base_path = _resolve_repo_path(default_path)
 
     with base_path.open("r", encoding="utf-8") as handle:
         base = _load_yaml_mapping(handle, source=base_path)
 
-    config_path = config_path.resolve()
     if config_path == base_path:
         return base
 

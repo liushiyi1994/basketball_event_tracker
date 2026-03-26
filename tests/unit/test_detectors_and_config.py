@@ -56,3 +56,11 @@ def test_load_config_uses_repo_default_outside_cwd_and_rejects_bad_yaml(tmp_path
         assert "must be a mapping" in str(exc)
     else:
         raise AssertionError("Expected ValueError")
+
+
+def test_load_config_resolves_relative_override_from_repo_root(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    config = load_config("configs/indoor.yaml")
+
+    assert config["control_radius_px"] == 68.0
