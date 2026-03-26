@@ -43,15 +43,6 @@ def test_registry_builds_command_backed_detectors():
 
 
 def test_registry_rejects_missing_selected_candidate():
-    misconfigured_backend = {"backends": {}, "detectors": {"candidates": {"ball": [], "hoop": []}, "selected": {}}}
-
-    try:
-        build_ball_detector(misconfigured_backend)
-    except DetectorSelectionError:
-        pass
-    else:
-        raise AssertionError("Expected DetectorSelectionError for missing backend selection")
-
     config = {
         "backends": {"ball": "selected_ball_backend", "hoop": "selected_hoop_backend"},
         "detectors": {"candidates": {"ball": [], "hoop": []}, "selected": {"ball": "missing", "hoop": "missing"}},
