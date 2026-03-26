@@ -21,3 +21,10 @@ backends:
   hoop: stub_hoop
   court: stub_court
   pose: null_pose
+detectors:
+  mode: synthetic
+  device: cpu
+  decode_backend: ffmpeg_pipe
+  evaluation:
+    manifest_path: tests/fixtures/detectors/bakeoff_manifest.json
+    output_dir: runs/detector_bakeoff

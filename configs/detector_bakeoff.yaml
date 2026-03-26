@@ -1,0 +1,37 @@
+backends:
+  ball: selected_ball_backend
+  hoop: selected_hoop_backend
+detectors:
+  mode: off_the_shelf
+  device: cuda
+  decode_backend: ffmpeg_pipe
+  evaluation:
+    manifest_path: tests/fixtures/detectors/bakeoff_manifest.json
+    output_dir: runs/detector_bakeoff
+    top_k_candidates: 2
+  ball:
+    input_size: 1280
+    top_k: 8
+    min_conf: 0.10
+    max_speed_px: 140.0
+    max_accel_px: 90.0
+    max_gap_frames: 3
+    radius_px_range: [2.0, 18.0]
+  hoop:
+    sample_stride: 5
+    min_conf: 0.35
+  candidates:
+    ball:
+      - name: yolo26_s
+        runner: ["python", "tools/detectors/run_ultralytics_predict.py"]
+        model_path: models/ball/candidate_yolo26_s.pt
+        class_names: ["sports ball"]
+      - name: rtdetrv2_s
+        runner: ["python", "tools/detectors/run_rtdetrv2_predict.py"]
+        model_path: models/ball/candidate_rtdetrv2_s
+        class_names: ["sports ball"]
+    hoop:
+      - name: yolo26_s_control
+        runner: ["python", "tools/detectors/run_ultralytics_predict.py"]
+        model_path: models/hoop/candidate_yolo26_s.pt
+        class_names: ["sports ball"]

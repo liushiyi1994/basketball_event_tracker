@@ -9,6 +9,7 @@ from src.io.schema import (
     EventCandidate,
     EventFrame,
     EventSegment,
+    HoopObservation,
     PossessionState,
     empty_aux_labels,
     empty_event_labels,
@@ -24,6 +25,16 @@ def ensure_output_dir(output_dir: str | Path) -> Path:
 def write_ball_tracks(output_dir: str | Path, observations: list[BallObservation]) -> None:
     base = ensure_output_dir(output_dir)
     write_jsonl(base / "ball_tracks.jsonl", [item.to_dict() for item in observations])
+
+
+def write_hoop_tracks(output_dir: str | Path, observations: list[HoopObservation]) -> None:
+    base = ensure_output_dir(output_dir)
+    write_jsonl(base / "hoop_tracks.jsonl", [item.to_dict() for item in observations])
+
+
+def write_detector_diagnostics(output_dir: str | Path, payload: dict[str, object]) -> None:
+    base = ensure_output_dir(output_dir)
+    write_json(base / "detector_diagnostics.json", payload)
 
 
 def write_possession_states(output_dir: str | Path, states: list[PossessionState]) -> None:

@@ -15,6 +15,14 @@ dependencies = [
 dev = [
   "pytest>=8.0",
 ]
+detectors = [
+  "numpy>=2.1",
+  "Pillow>=11.0",
+  "torch>=2.8",
+  "torchvision>=0.23",
+  "transformers>=4.50",
+  "ultralytics>=8.4.0",
+]
 
 [tool.setuptools]
 packages = [
@@ -32,3 +40,6 @@ packages = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+markers = [
+  "detector_models: runs model-level detector smoke tests against local weights",
+]
