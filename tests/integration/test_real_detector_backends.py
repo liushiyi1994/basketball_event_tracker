@@ -3,23 +3,17 @@ from pathlib import Path
 import pytest
 
 from src.detectors.external import run_detector_command
-from src.detectors.frame_source import extract_frames
 
 
-def _extract_fixture_frame(tmp_path, frame_indices: list[int]) -> list[Path]:
-    return extract_frames(
-        "tests/fixtures/synthetic/video_stub.mp4",
-        tmp_path / "frames",
-        frame_indices,
-    )
+FIXTURE_FRAME_PATH = Path("tests/fixtures/detectors/model_smoke_frame_000001.png")
 
 
 @pytest.mark.detector_models
-def test_ultralytics_candidate_runner_loads_local_weights(tmp_path):
+def test_ultralytics_candidate_runner_loads_local_weights():
     model_path = Path("models/ball/candidate_yolo26_s.pt")
     if not model_path.exists():
         pytest.skip("Local Ultralytics weights not present")
-    frame_paths = _extract_fixture_frame(tmp_path, [1])
+    frame_paths = [FIXTURE_FRAME_PATH]
 
     rows = run_detector_command(
         runner=["python", "tools/detectors/run_ultralytics_predict.py"],
@@ -36,11 +30,11 @@ def test_ultralytics_candidate_runner_loads_local_weights(tmp_path):
 
 
 @pytest.mark.detector_models
-def test_rtdetrv2_candidate_runner_loads_local_weights(tmp_path):
+def test_rtdetrv2_candidate_runner_loads_local_weights():
     model_path = Path("models/ball/candidate_rtdetrv2_s")
     if not model_path.exists():
         pytest.skip("Local RT-DETRv2 weights not present")
-    frame_paths = _extract_fixture_frame(tmp_path, [1])
+    frame_paths = [FIXTURE_FRAME_PATH]
 
     rows = run_detector_command(
         runner=["python", "tools/detectors/run_rtdetrv2_predict.py"],

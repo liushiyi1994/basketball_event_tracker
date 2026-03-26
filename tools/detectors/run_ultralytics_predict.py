@@ -17,18 +17,18 @@ def main() -> int:
     if not model_path.exists():
         raise FileNotFoundError(f"Ultralytics model not found: {model_path}")
 
-    allowed_labels = set(payload.get("class_names", []))
+    allowed_labels = set(payload["class_names"])
     backend_name = model_path.stem
     source = f"ultralytics:{model_path.name}"
     model = YOLO(str(model_path))
     rows = []
-    for frame_path in payload.get("frame_paths", []):
+    for frame_path in payload["frame_paths"]:
         frame_idx = _frame_idx_from_path(frame_path)
         results = model.predict(
             source=frame_path,
             conf=0.0,
             verbose=False,
-            device=str(payload.get("device", "cpu")),
+            device=str(payload["device"]),
         )
         for result in results:
             if result.boxes is None:
