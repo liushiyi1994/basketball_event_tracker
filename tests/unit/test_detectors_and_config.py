@@ -26,3 +26,15 @@ def test_stub_backends_return_empty_outputs(tmp_path):
     assert StubHoopDetector().detect(video_path, video_info, {}) == []
     assert StubCourtKeypointDetector().detect(video_path, video_info, {}) == []
     assert NullPoseBackend().infer_window(video_path, 1, 3, []) == []
+
+
+def test_load_video_info_rejects_directory(tmp_path):
+    video_dir = tmp_path / "clip_dir"
+    video_dir.mkdir()
+
+    try:
+        load_video_info(video_dir)
+    except IsADirectoryError as exc:
+        assert "Video path must be a file" in str(exc)
+    else:
+        raise AssertionError("Expected IsADirectoryError")
