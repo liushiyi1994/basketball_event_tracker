@@ -30,14 +30,121 @@ def test_cli_writes_all_expected_artifacts(tmp_path):
     exit_code = _run_cli(output_dir)
 
     assert exit_code == 0
-    for name in (
-        "ball_tracks.jsonl",
-        "possession.jsonl",
-        "events_frame.jsonl",
-        "events_segments.json",
-        "run_metadata.json",
-    ):
-        assert (output_dir / name).exists()
+    assert read_jsonl(output_dir / "ball_tracks.jsonl") == []
+    assert read_jsonl(output_dir / "possession.jsonl") == [
+        {
+            "video_id": "video_stub",
+            "frame_idx": 1,
+            "ball_owner_track_id": None,
+            "owner_conf": 0.0,
+            "state": "unknown",
+            "source": "heuristic",
+        },
+        {
+            "video_id": "video_stub",
+            "frame_idx": 2,
+            "ball_owner_track_id": None,
+            "owner_conf": 0.0,
+            "state": "unknown",
+            "source": "heuristic",
+        },
+        {
+            "video_id": "video_stub",
+            "frame_idx": 3,
+            "ball_owner_track_id": None,
+            "owner_conf": 0.0,
+            "state": "unknown",
+            "source": "heuristic",
+        },
+    ]
+    assert read_jsonl(output_dir / "events_frame.jsonl") == [
+        {
+            "video_id": "video_stub",
+            "frame_idx": 1,
+            "events": {
+                "shot_attempt": 0,
+                "pass": 0,
+                "dribble": 0,
+                "rebound": 0,
+                "free_throw": 0,
+                "deflection": 0,
+                "block": 0,
+                "steal": 0,
+                "no_action": 1,
+            },
+            "aux": {
+                "made_basket": 0,
+                "shot_missed": 0,
+                "possession_change": 0,
+            },
+            "actor_track_id": None,
+            "target_track_id": None,
+            "confidence": 0.0,
+            "evidence": [],
+            "source": "",
+        },
+        {
+            "video_id": "video_stub",
+            "frame_idx": 2,
+            "events": {
+                "shot_attempt": 0,
+                "pass": 0,
+                "dribble": 0,
+                "rebound": 0,
+                "free_throw": 0,
+                "deflection": 0,
+                "block": 0,
+                "steal": 0,
+                "no_action": 1,
+            },
+            "aux": {
+                "made_basket": 0,
+                "shot_missed": 0,
+                "possession_change": 0,
+            },
+            "actor_track_id": None,
+            "target_track_id": None,
+            "confidence": 0.0,
+            "evidence": [],
+            "source": "",
+        },
+        {
+            "video_id": "video_stub",
+            "frame_idx": 3,
+            "events": {
+                "shot_attempt": 0,
+                "pass": 0,
+                "dribble": 0,
+                "rebound": 0,
+                "free_throw": 0,
+                "deflection": 0,
+                "block": 0,
+                "steal": 0,
+                "no_action": 1,
+            },
+            "aux": {
+                "made_basket": 0,
+                "shot_missed": 0,
+                "possession_change": 0,
+            },
+            "actor_track_id": None,
+            "target_track_id": None,
+            "confidence": 0.0,
+            "evidence": [],
+            "source": "",
+        },
+    ]
+    assert read_json(output_dir / "events_segments.json") == []
+    metadata = read_json(output_dir / "run_metadata.json")
+    assert metadata["video_id"] == "video_stub"
+    assert Path(metadata["config_path"]).as_posix() == "configs/default.yaml"
+    assert metadata["backend_names"] == {
+        "ball": "stub_ball",
+        "hoop": "stub_hoop",
+        "court": "stub_court",
+        "pose": "null_pose",
+    }
+    assert metadata["frame_count_from_tracking"] == 3
 
 
 def test_exported_actor_ids_reference_known_tracking_ids(tmp_path):
