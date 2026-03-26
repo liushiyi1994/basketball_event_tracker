@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from src.detectors.errors import DetectorRuntimeError
 from src.detectors.frame_source import extract_frames
 from src.io.video import load_video_info
 
@@ -94,6 +95,41 @@ def test_extract_frames_deduplicates_and_reuses_existing_output_dir(monkeypatch,
     assert extracted == [output_dir / "000003.png", output_dir / "000001.png", output_dir / "000003.png"]
     assert (output_dir / "000001.png").read_text(encoding="utf-8") == "fresh-1"
     assert (output_dir / "000003.png").read_text(encoding="utf-8") == "fresh-2"
+
+
+def test_extract_frames_handles_adjacent_output_collisions(monkeypatch, tmp_path):
+    video_path = tmp_path / "clip.mp4"
+    video_path.write_text("stub", encoding="utf-8")
+    output_dir = tmp_path / "frames"
+
+    def fake_run(command, capture_output, text, check):
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / "000001.png").write_text("first", encoding="utf-8")
+        (output_dir / "000002.png").write_text("second", encoding="utf-8")
+        return Completed(returncode=0)
+
+    monkeypatch.setattr("subprocess.run", fake_run)
+    extracted = extract_frames(video_path, output_dir, [2, 3])
+
+    assert extracted == [output_dir / "000002.png", output_dir / "000003.png"]
+    assert (output_dir / "000002.png").read_text(encoding="utf-8") == "first"
+    assert (output_dir / "000003.png").read_text(encoding="utf-8") == "second"
+
+
+def test_extract_frames_raises_when_requested_output_is_missing(monkeypatch, tmp_path):
+    video_path = tmp_path / "clip.mp4"
+    video_path.write_text("stub", encoding="utf-8")
+    output_dir = tmp_path / "frames"
+
+    def fake_run(command, capture_output, text, check):
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / "000001.png").write_text("first", encoding="utf-8")
+        return Completed(returncode=0)
+
+    monkeypatch.setattr("subprocess.run", fake_run)
+
+    with pytest.raises(DetectorRuntimeError, match="missing"):
+        extract_frames(video_path, output_dir, [2, 3])
 
 
 def test_extract_frames_rejects_invalid_frame_indices(tmp_path):
