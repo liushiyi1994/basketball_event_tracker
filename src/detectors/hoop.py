@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.detectors.external import run_detector_command
-from src.detectors.types import ProposalBox
 from src.io.schema import HoopObservation
 from src.io.video import VideoInfo
 
@@ -21,39 +20,12 @@ class StubHoopDetector:
         return []
 
 
-def stabilize_hoop_track(
-    video_id: str,
-    proposals: list[ProposalBox],
-    config: dict[str, object],
-) -> list[HoopObservation]:
-    _ = config
-    return [
-        HoopObservation(
-            video_id=video_id,
-            frame_idx=proposal.frame_idx,
-            bbox_xyxy=proposal.bbox_xyxy,
-            conf=proposal.conf,
-            source=proposal.source,
-        )
-        for proposal in proposals
-    ]
-
-
 @dataclass(slots=True)
 class SelectedHoopDetector:
     name: str
     runner: list[str]
     model_path: str
     class_names: list[str]
-
-    def detect(
-        self,
-        video_path: str | Path,
-        video_info: VideoInfo,
-        config: dict[str, object],
-    ) -> list[HoopObservation]:
-        _ = video_path
-        return self.detect_from_frames(frame_paths=[], video_info=video_info, config=config)
 
     def detect_from_frames(
         self,
@@ -77,4 +49,6 @@ class SelectedHoopDetector:
             class_names=self.class_names,
             device=device,
         )
+        from src.detectors.temporal import stabilize_hoop_track
+
         return stabilize_hoop_track(video_info.video_id, proposals, hoop_config)

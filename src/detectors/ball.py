@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.detectors.external import run_detector_command
-from src.detectors.types import ProposalBox
 from src.io.schema import BallObservation
 from src.io.video import VideoInfo
 
@@ -21,43 +20,12 @@ class StubBallTracker:
         return []
 
 
-def build_ball_track(
-    video_id: str,
-    proposals: list[ProposalBox],
-    config: dict[str, object],
-) -> list[BallObservation]:
-    _ = config
-    observations: list[BallObservation] = []
-    for proposal in proposals:
-        x1, y1, x2, y2 = proposal.bbox_xyxy
-        observations.append(
-            BallObservation(
-                video_id=video_id,
-                frame_idx=proposal.frame_idx,
-                x=(x1 + x2) / 2.0,
-                y=(y1 + y2) / 2.0,
-                conf=proposal.conf,
-                source=proposal.source,
-            )
-        )
-    return observations
-
-
 @dataclass(slots=True)
 class SelectedBallTracker:
     name: str
     runner: list[str]
     model_path: str
     class_names: list[str]
-
-    def track(
-        self,
-        video_path: str | Path,
-        video_info: VideoInfo,
-        config: dict[str, object],
-    ) -> list[BallObservation]:
-        _ = video_path
-        return self.track_from_frames(frame_paths=[], video_info=video_info, config=config)
 
     def track_from_frames(
         self,
@@ -81,4 +49,6 @@ class SelectedBallTracker:
             class_names=self.class_names,
             device=device,
         )
+        from src.detectors.temporal import build_ball_track
+
         return build_ball_track(video_info.video_id, proposals, ball_config)

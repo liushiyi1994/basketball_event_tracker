@@ -15,7 +15,7 @@ def main() -> int:
     args = build_parser().parse_args()
     payload = json.load(sys.stdin)
     rows = []
-    for frame_idx, _frame_path in enumerate(payload.get("frame_paths", [])):
+    for frame_idx, _frame_path in enumerate(payload.get("frame_paths", []), start=1):
         rows.append(
             {
                 "frame_idx": frame_idx,
@@ -23,7 +23,7 @@ def main() -> int:
                 "conf": 0.9,
                 "label": args.label,
                 "backend_name": "mock_runner",
-                "source": "mock_runner",
+                "source": "mock",
             }
         )
     json.dump(rows, sys.stdout)
