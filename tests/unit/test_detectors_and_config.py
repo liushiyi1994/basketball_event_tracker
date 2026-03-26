@@ -1,0 +1,28 @@
+from pathlib import Path
+
+from src.detectors.ball import StubBallTracker
+from src.detectors.court import StubCourtKeypointDetector
+from src.detectors.hoop import StubHoopDetector
+from src.detectors.pose import NullPoseBackend
+from src.io.config import load_config
+from src.io.video import load_video_info
+
+
+def test_load_config_merges_default_and_override():
+    config = load_config(Path("configs/indoor.yaml"))
+
+    assert config["control_radius_px"] == 68.0
+    assert config["backends"]["ball"] == "stub_ball"
+    assert config["scoring"]["above_margin_px"] == 14.0
+
+
+def test_stub_backends_return_empty_outputs(tmp_path):
+    video_path = tmp_path / "clip.mp4"
+    video_path.write_text("stub video file", encoding="utf-8")
+    video_info = load_video_info(video_path)
+
+    assert video_info.video_id == "clip"
+    assert StubBallTracker().track(video_path, video_info, {}) == []
+    assert StubHoopDetector().detect(video_path, video_info, {}) == []
+    assert StubCourtKeypointDetector().detect(video_path, video_info, {}) == []
+    assert NullPoseBackend().infer_window(video_path, 1, 3, []) == []
