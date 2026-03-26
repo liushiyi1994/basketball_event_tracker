@@ -30,6 +30,17 @@ def test_stabilize_hoop_track_emits_dense_per_frame_rows():
     assert hoops[-1].bbox_xyxy == hoops[2].bbox_xyxy
 
 
+def test_stabilize_hoop_track_respects_explicit_frame_indices():
+    proposals = [
+        ProposalBox(frame_idx=3, bbox_xyxy=(52.0, 100.0, 72.0, 110.0), conf=0.9, label="hoop", backend_name="mock", source="mock"),
+    ]
+
+    hoops = stabilize_hoop_track("demo", proposals, {"sample_stride": 5, "min_conf": 0.35}, frame_indices=[3])
+
+    assert [item.frame_idx for item in hoops] == [3]
+    assert hoops[0].bbox_xyxy[0] == 52.0
+
+
 def test_build_ball_track_links_short_gap_and_emits_missing_when_needed():
     proposals = [
         ProposalBox(frame_idx=1, bbox_xyxy=(10.0, 10.0, 14.0, 14.0), conf=0.95, label="sports ball", backend_name="mock", source="mock"),

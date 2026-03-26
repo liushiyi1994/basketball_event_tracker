@@ -16,6 +16,7 @@ def stabilize_hoop_track(
     proposals: list[ProposalBox],
     config: dict[str, object],
     *,
+    frame_indices: list[int] | None = None,
     total_frames: int | None = None,
 ) -> list[HoopObservation]:
     grouped: dict[int, list[ProposalBox]] = defaultdict(list)
@@ -50,11 +51,14 @@ def stabilize_hoop_track(
         selected_by_frame[frame_idx] = chosen
 
     observed_frames = sorted(selected_by_frame)
-    frame_start = observed_frames[0]
-    frame_end = total_frames if total_frames is not None else observed_frames[-1]
+    target_frames = sorted(set(frame_indices)) if frame_indices else None
+    if target_frames is None:
+        frame_start = observed_frames[0]
+        frame_end = max(observed_frames[-1], total_frames if total_frames is not None else observed_frames[-1])
+        target_frames = list(range(frame_start, frame_end + 1))
     track: list[HoopObservation] = []
 
-    for frame_idx in range(frame_start, frame_end + 1):
+    for frame_idx in target_frames:
         previous_frames = [observed_frame for observed_frame in observed_frames if observed_frame <= frame_idx]
         next_frames = [observed_frame for observed_frame in observed_frames if observed_frame >= frame_idx]
         previous_frame = previous_frames[-1] if previous_frames else None
