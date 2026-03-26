@@ -1,0 +1,8 @@
+{
+  "slices": [
+    {
+      "name": "stub_slice",
+      "frame_indices": [1, 2, 3]
+    }
+  ]
+}
