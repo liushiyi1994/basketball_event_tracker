@@ -81,7 +81,29 @@ def test_schema_serialization_and_writer_round_trip(tmp_path):
     assert possession_rows[0]["state"] == "controlled"
     assert frame_rows[0]["events"]["shot_attempt"] == 1
     assert frame_rows[0]["events"]["free_throw"] == 0
-    assert list(frame_rows[0]["events"]) == list(EVENT_LABELS)
-    assert list(frame_rows[0]["aux"]) == list(AUX_LABELS)
+    assert set(frame_rows[0]["events"]) == set(EVENT_LABELS)
+    assert set(frame_rows[0]["aux"]) == set(AUX_LABELS)
     assert segment_rows[0]["label"] == "shot_attempt"
     assert metadata["video_id"] == "demo"
+
+
+def test_json_writers_are_order_independent_for_equivalent_payloads(tmp_path):
+    from src.io.jsonl import write_json, write_jsonl
+
+    first_jsonl = tmp_path / "first.jsonl"
+    second_jsonl = tmp_path / "second.jsonl"
+    first_json = tmp_path / "first.json"
+    second_json = tmp_path / "second.json"
+
+    row_a = {"b": 2, "a": 1}
+    row_b = {"a": 1, "b": 2}
+    payload_a = {"b": 2, "a": 1}
+    payload_b = {"a": 1, "b": 2}
+
+    write_jsonl(first_jsonl, [row_a])
+    write_jsonl(second_jsonl, [row_b])
+    write_json(first_json, payload_a)
+    write_json(second_json, payload_b)
+
+    assert first_jsonl.read_text(encoding="utf-8") == second_jsonl.read_text(encoding="utf-8")
+    assert first_json.read_text(encoding="utf-8") == second_json.read_text(encoding="utf-8")
