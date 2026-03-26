@@ -87,8 +87,10 @@ def test_extract_frames_deduplicates_and_reuses_existing_output_dir(monkeypatch,
 
     assert len(calls) == 1
     assert "ffmpeg" in calls[0][0]
-    assert "eq(n\\,0)" in calls[0]
-    assert "eq(n\\,2)" in calls[0]
+    vf_index = calls[0].index("-vf")
+    assert "select='eq(n\\,0)+eq(n\\,2)'" == calls[0][vf_index + 1]
+    vsync_index = calls[0].index("-vsync")
+    assert calls[0][vsync_index + 1] == "0"
     assert extracted == [output_dir / "000003.png", output_dir / "000001.png", output_dir / "000003.png"]
     assert (output_dir / "000001.png").read_text(encoding="utf-8") == "fresh-1"
     assert (output_dir / "000003.png").read_text(encoding="utf-8") == "fresh-2"
