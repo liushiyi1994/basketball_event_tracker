@@ -53,7 +53,7 @@ def stabilize_hoop_track(
     observed_frames = sorted(selected_by_frame)
     target_frames = sorted(set(frame_indices)) if frame_indices else None
     if target_frames is None:
-        frame_start = observed_frames[0]
+        frame_start = 1 if total_frames is not None else observed_frames[0]
         frame_end = max(observed_frames[-1], total_frames if total_frames is not None else observed_frames[-1])
         target_frames = list(range(frame_start, frame_end + 1))
     track: list[HoopObservation] = []
