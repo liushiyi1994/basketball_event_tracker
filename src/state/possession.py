@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from src.io.schema import BallObservation, FrameTracks, PossessionState
 from src.state.ball_state import distance_to_player
 from src.state.smoothing import smooth_single_frame_owner_gaps
@@ -29,12 +31,17 @@ def estimate_possession(
 
         player_distances = [(player, distance_to_player(ball, player)) for player in frame.players]
         nearest_player, nearest_distance = min(player_distances, key=lambda item: item[1])
+        tied_for_nearest = any(
+            other_player.track_id != nearest_player.track_id
+            and math.isclose(other_distance, nearest_distance, rel_tol=1e-9, abs_tol=1e-9)
+            for other_player, other_distance in player_distances
+        )
         if control_radius_px > 0:
             owner_conf = max(0.0, 1.0 - (nearest_distance / control_radius_px))
         else:
             owner_conf = 1.0 if nearest_distance == 0 else 0.0
 
-        if nearest_distance <= control_radius_px and owner_conf >= ownership_min_conf:
+        if not tied_for_nearest and nearest_distance <= control_radius_px and owner_conf >= ownership_min_conf:
             raw_owner_ids.append(nearest_player.track_id)
             raw_states.append("controlled")
         else:
@@ -48,6 +55,8 @@ def estimate_possession(
     for frame, raw_owner_id, smoothed_owner_id, owner_conf, raw_state in zip(
         frames, raw_owner_ids, smoothed_owner_ids, owner_confs, raw_states
     ):
+        if raw_state == "unknown":
+            smoothed_owner_id = None
         source = "heuristic_smoothed" if smoothed_owner_id != raw_owner_id else "heuristic"
         state = "controlled" if smoothed_owner_id is not None else raw_state
         results.append(
