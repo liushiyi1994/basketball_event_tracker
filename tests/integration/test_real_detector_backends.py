@@ -5,7 +5,7 @@ import pytest
 from src.detectors.external import run_detector_command
 
 
-FIXTURE_FRAME_PATH = Path("tests/fixtures/detectors/model_smoke_frame_000001.png")
+FIXTURE_FRAME_PATH = Path("tests/fixtures/detectors/000001.png")
 
 
 @pytest.mark.detector_models
