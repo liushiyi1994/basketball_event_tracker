@@ -9,6 +9,12 @@ from pathlib import Path
 
 @dataclass(slots=True)
 class VideoInfo:
+    """Video metadata for real clips or synthetic stubs.
+
+    `width`, `height`, `frame_count`, and `fps` may be unavailable when the
+    file is a placeholder or ffprobe cannot decode it.
+    """
+
     video_id: str
     path: str
     width: int | None = None
@@ -45,9 +51,13 @@ def load_video_info(video_path: str | Path) -> VideoInfo:
         "json",
         str(path),
     ]
-    completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    except FileNotFoundError as exc:
+        raise RuntimeError("ffprobe binary not found") from exc
+
     if completed.returncode != 0:
-        raise RuntimeError(completed.stderr.strip() or "ffprobe failed")
+        return VideoInfo(video_id=path.stem, path=str(path))
 
     payload = json.loads(completed.stdout or "{}")
     stream = (payload.get("streams") or [{}])[0]
