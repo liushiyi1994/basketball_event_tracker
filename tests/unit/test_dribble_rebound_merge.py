@@ -31,6 +31,75 @@ def test_detect_dribble_requires_same_owner_and_vertical_oscillation():
     assert dribbles[0].actor_track_id == 4
 
 
+def test_detect_dribble_finds_window_before_later_owner_change():
+    possessions = [
+        PossessionState(video_id="demo", frame_idx=1, ball_owner_track_id=4, owner_conf=0.9, state="controlled"),
+        PossessionState(video_id="demo", frame_idx=2, ball_owner_track_id=4, owner_conf=0.9, state="controlled"),
+        PossessionState(video_id="demo", frame_idx=3, ball_owner_track_id=4, owner_conf=0.9, state="controlled"),
+        PossessionState(video_id="demo", frame_idx=4, ball_owner_track_id=9, owner_conf=0.9, state="controlled"),
+        PossessionState(video_id="demo", frame_idx=5, ball_owner_track_id=9, owner_conf=0.9, state="controlled"),
+    ]
+    balls = [
+        BallObservation(video_id="demo", frame_idx=1, x=40.0, y=30.0, conf=0.95, vy=4.0),
+        BallObservation(video_id="demo", frame_idx=2, x=40.0, y=60.0, conf=0.95, vy=-5.0),
+        BallObservation(video_id="demo", frame_idx=3, x=40.0, y=28.0, conf=0.95, vy=4.0),
+        BallObservation(video_id="demo", frame_idx=4, x=40.0, y=90.0, conf=0.95, vy=1.0),
+        BallObservation(video_id="demo", frame_idx=5, x=40.0, y=91.0, conf=0.95, vy=1.0),
+    ]
+
+    dribbles = detect_dribbles(
+        "demo",
+        balls,
+        possessions,
+        blocked_events=[],
+        dribble_min_vertical_range_px=24.0,
+        dribble_min_direction_changes=2,
+    )
+
+    assert len(dribbles) == 1
+    assert dribbles[0].actor_track_id == 4
+    assert dribbles[0].start_frame == 1
+    assert dribbles[0].end_frame == 3
+
+
+def test_detect_dribble_suppresses_overlap_with_blocked_event():
+    possessions = [
+        PossessionState(video_id="demo", frame_idx=1, ball_owner_track_id=4, owner_conf=0.9, state="controlled"),
+        PossessionState(video_id="demo", frame_idx=2, ball_owner_track_id=4, owner_conf=0.9, state="controlled"),
+        PossessionState(video_id="demo", frame_idx=3, ball_owner_track_id=4, owner_conf=0.9, state="controlled"),
+    ]
+    balls = [
+        BallObservation(video_id="demo", frame_idx=1, x=40.0, y=30.0, conf=0.95, vy=4.0),
+        BallObservation(video_id="demo", frame_idx=2, x=40.0, y=60.0, conf=0.95, vy=-5.0),
+        BallObservation(video_id="demo", frame_idx=3, x=40.0, y=28.0, conf=0.95, vy=4.0),
+    ]
+    blocked_events = [
+        EventCandidate(
+            video_id="demo",
+            label="pass",
+            start_frame=2,
+            peak_frame=2,
+            end_frame=2,
+            actor_track_id=4,
+            target_track_id=8,
+            confidence=0.8,
+            evidence=["owner_release"],
+            source="pass_rule_v1",
+        )
+    ]
+
+    dribbles = detect_dribbles(
+        "demo",
+        balls,
+        possessions,
+        blocked_events=blocked_events,
+        dribble_min_vertical_range_px=24.0,
+        dribble_min_direction_changes=2,
+    )
+
+    assert dribbles == []
+
+
 def test_detect_rebound_requires_recent_missed_shot_and_new_control():
     shots = [
         EventCandidate(
@@ -72,6 +141,60 @@ def test_detect_rebound_requires_recent_missed_shot_and_new_control():
 
     assert len(rebounds) == 1
     assert rebounds[0].label == "rebound"
+    assert rebounds[0].actor_track_id == 8
+
+
+def test_detect_rebound_can_match_earlier_shot_in_multi_shot_clip():
+    shots = [
+        EventCandidate(
+            video_id="demo",
+            label="shot_attempt",
+            start_frame=1,
+            peak_frame=2,
+            end_frame=4,
+            actor_track_id=4,
+            target_track_id=None,
+            confidence=0.85,
+            evidence=["owner_release"],
+            source="shot_rule_v1",
+        ),
+        EventCandidate(
+            video_id="demo",
+            label="shot_attempt",
+            start_frame=9,
+            peak_frame=10,
+            end_frame=12,
+            actor_track_id=4,
+            target_track_id=None,
+            confidence=0.85,
+            evidence=["owner_release"],
+            source="shot_rule_v1",
+        ),
+    ]
+    possessions = [
+        PossessionState(video_id="demo", frame_idx=5, ball_owner_track_id=8, owner_conf=0.9, state="controlled"),
+    ]
+    balls = [
+        BallObservation(video_id="demo", frame_idx=5, x=61.0, y=128.0, conf=0.95, vy=5.0),
+    ]
+    hoops = [
+        HoopObservation(video_id="demo", frame_idx=5, bbox_xyxy=(50.0, 100.0, 70.0, 110.0), conf=0.99),
+    ]
+
+    rebounds = detect_rebounds(
+        "demo",
+        balls,
+        possessions,
+        shots,
+        made_baskets=[],
+        hoops=hoops,
+        rebound_lookback_frames=10,
+        rebound_near_hoop_px=30.0,
+    )
+
+    assert len(rebounds) == 1
+    assert rebounds[0].start_frame == 4
+    assert rebounds[0].peak_frame == 5
     assert rebounds[0].actor_track_id == 8
 
 
