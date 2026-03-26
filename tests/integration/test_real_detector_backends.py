@@ -16,11 +16,10 @@ def _extract_fixture_frame(tmp_path, frame_indices: list[int]) -> list[Path]:
 
 @pytest.mark.detector_models
 def test_ultralytics_candidate_runner_loads_local_weights(tmp_path):
-    frame_paths = _extract_fixture_frame(tmp_path, [1])
-
     model_path = Path("models/ball/candidate_yolo26_s.pt")
     if not model_path.exists():
         pytest.skip("Local Ultralytics weights not present")
+    frame_paths = _extract_fixture_frame(tmp_path, [1])
 
     rows = run_detector_command(
         runner=["python", "tools/detectors/run_ultralytics_predict.py"],
@@ -38,11 +37,10 @@ def test_ultralytics_candidate_runner_loads_local_weights(tmp_path):
 
 @pytest.mark.detector_models
 def test_rtdetrv2_candidate_runner_loads_local_weights(tmp_path):
-    frame_paths = _extract_fixture_frame(tmp_path, [1])
-
     model_path = Path("models/ball/candidate_rtdetrv2_s")
     if not model_path.exists():
         pytest.skip("Local RT-DETRv2 weights not present")
+    frame_paths = _extract_fixture_frame(tmp_path, [1])
 
     rows = run_detector_command(
         runner=["python", "tools/detectors/run_rtdetrv2_predict.py"],
