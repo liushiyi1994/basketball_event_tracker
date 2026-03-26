@@ -34,21 +34,13 @@ class SelectedHoopDetector:
         video_info: VideoInfo,
         config: dict[str, object],
     ) -> list[HoopObservation]:
-        detectors_config = config.get("detectors", {})
-        device = "cpu"
-        hoop_config: dict[str, object] = {}
-        if isinstance(detectors_config, dict):
-            device = str(detectors_config.get("device", "cpu"))
-            candidate_config = detectors_config.get("hoop", {})
-            if isinstance(candidate_config, dict):
-                hoop_config = candidate_config
         proposals = run_detector_command(
             runner=self.runner,
             model_path=self.model_path,
             frame_paths=frame_paths,
             class_names=self.class_names,
-            device=device,
+            device=str(config["detectors"]["device"]),
         )
         from src.detectors.temporal import stabilize_hoop_track
 
-        return stabilize_hoop_track(video_info.video_id, proposals, hoop_config)
+        return stabilize_hoop_track(video_info.video_id, proposals, config["detectors"]["hoop"])

@@ -13,7 +13,7 @@ def _find_candidate(candidates: list[dict[str, object]], name: str) -> dict[str,
 
 
 def build_ball_detector(config: dict[str, object]) -> StubBallTracker | SelectedBallTracker:
-    backend_name = str((config.get("backends") or {}).get("ball", "stub_ball"))
+    backend_name = str((config.get("backends") or {}).get("ball", ""))
     if backend_name == "stub_ball":
         return StubBallTracker()
     if backend_name != "selected_ball_backend":
@@ -32,7 +32,7 @@ def build_ball_detector(config: dict[str, object]) -> StubBallTracker | Selected
 
 
 def build_hoop_detector(config: dict[str, object]) -> StubHoopDetector | SelectedHoopDetector:
-    backend_name = str((config.get("backends") or {}).get("hoop", "stub_hoop"))
+    backend_name = str((config.get("backends") or {}).get("hoop", ""))
     if backend_name == "stub_hoop":
         return StubHoopDetector()
     if backend_name != "selected_hoop_backend":
