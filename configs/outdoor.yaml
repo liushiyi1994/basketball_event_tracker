@@ -1,0 +1,4 @@
+control_radius_px: 76.0
+ownership_min_conf: 0.55
+shot_hoop_alignment_px: 128.0
+rebound_near_hoop_px: 104.0
