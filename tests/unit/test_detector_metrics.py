@@ -40,4 +40,6 @@ def test_detector_scores_and_selection_config(tmp_path):
         },
     )
 
+    assert winners["ball"] == "yolo26_s"
+    assert winners["hoop"] == "yolo26_s_control"
     assert read_json(selection_path)["detectors"]["selected"]["ball"] == "yolo26_s"
