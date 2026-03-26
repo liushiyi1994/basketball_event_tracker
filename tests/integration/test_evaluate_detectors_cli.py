@@ -9,8 +9,8 @@ FIXTURE_CONFIG = Path("configs/detector_bakeoff.yaml")
 FIXTURE_MANIFEST = Path("tests/fixtures/detectors/bakeoff_manifest.json")
 
 
-def test_evaluate_detectors_cli_writes_summary_and_selection():
-    output_dir = Path("tmp_evaluate_detectors_cli")
+def test_evaluate_detectors_cli_writes_summary_and_selection(tmp_path):
+    output_dir = tmp_path / "bakeoff"
 
     exit_code = main(
         [
