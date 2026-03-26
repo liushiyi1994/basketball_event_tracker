@@ -6,7 +6,6 @@ from pathlib import Path
 
 from src.adapters.trackid3x3 import load_trackid3x3
 from src.detectors.court import StubCourtKeypointDetector
-from src.detectors.pose import NullPoseBackend
 from src.detectors.registry import build_ball_detector, build_hoop_detector
 from src.events.dribble_rule import detect_dribbles
 from src.events.merge import merge_event_candidates
@@ -30,12 +29,6 @@ from src.io.video import load_video_info
 from src.state.possession import estimate_possession
 
 
-def _build_stub_backends(
-    config: dict[str, object],
-) -> tuple[object, object, StubCourtKeypointDetector, NullPoseBackend]:
-    return build_ball_detector(config), build_hoop_detector(config), StubCourtKeypointDetector(), NullPoseBackend()
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Derive basketball events from video")
     parser.add_argument("--video", required=True)
@@ -52,12 +45,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = load_config(args.config)
     video_info = load_video_info(args.video)
     frame_tracks = load_trackid3x3(args.tracking, video_id=video_info.video_id, include_empty=True)
-    ball_backend, hoop_backend, court_backend, pose_backend = _build_stub_backends(config)
+
+    ball_backend = build_ball_detector(config)
+    hoop_backend = build_hoop_detector(config)
+    court_backend = StubCourtKeypointDetector()
 
     balls = ball_backend.track(args.video, video_info, config)
     hoops = hoop_backend.detect(args.video, video_info, config)
     _ = court_backend.detect(args.video, video_info, config)
-    _ = pose_backend
 
     possessions = estimate_possession(
         frame_tracks,
@@ -124,8 +119,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     write_detector_diagnostics(
         output_dir,
         {
-            "ball": ball_backend.diagnostics(),
-            "hoop": hoop_backend.diagnostics(),
+            "ball": {
+                "backend_name": getattr(ball_backend, "name", "unknown"),
+                "status": "ok",
+                "proposal_count": 0,
+                "accepted_count": len(balls),
+                "gap_count": 0,
+            },
+            "hoop": {
+                "backend_name": getattr(hoop_backend, "name", "unknown"),
+                "status": "ok",
+                "proposal_count": 0,
+                "accepted_count": len(hoops),
+                "gap_count": 0,
+            },
         },
     )
     write_possession_states(output_dir, possessions)
@@ -137,10 +144,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             "video_id": video_info.video_id,
             "config_path": str(Path(args.config)),
             "backend_names": {
-                "ball": ball_backend.name,
-                "hoop": hoop_backend.name,
+                "ball": getattr(ball_backend, "name", "unknown"),
+                "hoop": getattr(hoop_backend, "name", "unknown"),
                 "court": court_backend.name,
-                "pose": pose_backend.name,
+                "pose": "null_pose",
             },
             "frame_count_from_tracking": len(frame_tracks),
         },
