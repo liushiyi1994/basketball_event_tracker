@@ -1,0 +1,53 @@
+from src.io.schema import BallObservation, FrameTracks, PlayerTrack
+
+
+def test_estimate_possession_keeps_stable_owner_across_consecutive_frames():
+    from src.state.possession import estimate_possession
+
+    frames = [
+        FrameTracks(video_id="demo", frame_idx=1, players=[PlayerTrack(track_id=4, bbox_xyxy=(0.0, 0.0, 20.0, 40.0))]),
+        FrameTracks(video_id="demo", frame_idx=2, players=[PlayerTrack(track_id=4, bbox_xyxy=(0.0, 0.0, 20.0, 40.0))]),
+    ]
+    balls = [
+        BallObservation(video_id="demo", frame_idx=1, x=10.0, y=12.0, conf=0.99),
+        BallObservation(video_id="demo", frame_idx=2, x=11.0, y=13.0, conf=0.99),
+    ]
+
+    states = estimate_possession(
+        frames,
+        balls,
+        control_radius_px=20.0,
+        ownership_min_conf=0.5,
+        ownership_max_gap_frames=1,
+    )
+
+    assert [state.ball_owner_track_id for state in states] == [4, 4]
+    assert [state.state for state in states] == ["controlled", "controlled"]
+    assert [state.source for state in states] == ["heuristic", "heuristic"]
+
+
+def test_estimate_possession_smooths_single_frame_ownership_gap():
+    from src.state.possession import estimate_possession
+
+    frames = [
+        FrameTracks(video_id="demo", frame_idx=1, players=[PlayerTrack(track_id=4, bbox_xyxy=(0.0, 0.0, 20.0, 40.0))]),
+        FrameTracks(video_id="demo", frame_idx=2, players=[PlayerTrack(track_id=4, bbox_xyxy=(0.0, 0.0, 20.0, 40.0))]),
+        FrameTracks(video_id="demo", frame_idx=3, players=[PlayerTrack(track_id=4, bbox_xyxy=(0.0, 0.0, 20.0, 40.0))]),
+    ]
+    balls = [
+        BallObservation(video_id="demo", frame_idx=1, x=10.0, y=12.0, conf=0.99),
+        BallObservation(video_id="demo", frame_idx=2, x=200.0, y=200.0, conf=0.99),
+        BallObservation(video_id="demo", frame_idx=3, x=11.0, y=11.0, conf=0.99),
+    ]
+
+    states = estimate_possession(
+        frames,
+        balls,
+        control_radius_px=20.0,
+        ownership_min_conf=0.5,
+        ownership_max_gap_frames=1,
+    )
+
+    assert [state.ball_owner_track_id for state in states] == [4, 4, 4]
+    assert [state.state for state in states] == ["controlled", "controlled", "controlled"]
+    assert states[1].source == "heuristic_smoothed"
