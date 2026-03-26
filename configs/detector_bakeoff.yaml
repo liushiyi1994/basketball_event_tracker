@@ -9,6 +9,9 @@ detectors:
     manifest_path: tests/fixtures/detectors/bakeoff_manifest.json
     output_dir: runs/detector_bakeoff
     top_k_candidates: 2
+  selected:
+    ball: yolo26_s
+    hoop: yolo26_s_control
   ball:
     input_size: 1280
     top_k: 8
