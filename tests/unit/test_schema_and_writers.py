@@ -13,6 +13,7 @@ from src.io.schema import (
     EventFrame,
     EventSegment,
     FrameTracks,
+    HoopObservation,
     PlayerTrack,
     PossessionState,
     empty_aux_labels,
@@ -26,6 +27,7 @@ def test_schema_serialization_and_writer_round_trip(tmp_path):
         frame_idx=5,
         players=[PlayerTrack(track_id=4, bbox_xyxy=(10.0, 20.0, 30.0, 60.0), team_id=1)],
     )
+    hoop = HoopObservation(video_id="demo", frame_idx=5, bbox_xyxy=(100.0, 50.0, 110.0, 80.0), conf=0.77)
     ball = BallObservation(video_id="demo", frame_idx=5, x=14.0, y=28.0, conf=0.95, vx=1.5, vy=-3.0, source="stub")
     possession = PossessionState(
         video_id="demo",
@@ -77,12 +79,13 @@ def test_schema_serialization_and_writer_round_trip(tmp_path):
     metadata = read_json(output_dir / "run_metadata.json")
 
     assert frame.players[0].track_id == 4
+    assert hoop.to_dict()["bbox_xyxy"] == [100.0, 50.0, 110.0, 80.0]
     assert ball_rows[0]["source"] == "stub"
     assert possession_rows[0]["state"] == "controlled"
     assert frame_rows[0]["events"]["shot_attempt"] == 1
     assert frame_rows[0]["events"]["free_throw"] == 0
-    assert set(frame_rows[0]["events"]) == set(EVENT_LABELS)
-    assert set(frame_rows[0]["aux"]) == set(AUX_LABELS)
+    assert list(frame_rows[0]["events"]) == list(EVENT_LABELS)
+    assert list(frame_rows[0]["aux"]) == list(AUX_LABELS)
     assert segment_rows[0]["label"] == "shot_attempt"
     assert metadata["video_id"] == "demo"
 
