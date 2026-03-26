@@ -7,6 +7,9 @@ from src.state.ball_state import distance_to_player
 from src.state.smoothing import smooth_single_frame_owner_gaps
 
 
+_NON_SMOOTHABLE_GAP = object()
+
+
 def estimate_possession(
     frames: list[FrameTracks],
     balls: list[BallObservation],
@@ -46,24 +49,27 @@ def estimate_possession(
             raw_states.append("controlled")
         else:
             raw_owner_ids.append(None)
-            raw_states.append("loose")
+            raw_states.append("tied" if tied_for_nearest else "loose")
         owner_confs.append(owner_conf)
 
-    smoothed_owner_ids = smooth_single_frame_owner_gaps(raw_owner_ids, max_gap_frames=ownership_max_gap_frames)
+    smoothing_owner_ids: list[int | None | object] = [
+        raw_owner_id if raw_state == "controlled" or raw_state == "loose" else _NON_SMOOTHABLE_GAP
+        for raw_owner_id, raw_state in zip(raw_owner_ids, raw_states)
+    ]
+    smoothed_owner_ids = smooth_single_frame_owner_gaps(smoothing_owner_ids, max_gap_frames=ownership_max_gap_frames)
+    final_owner_ids = [None if owner_id is _NON_SMOOTHABLE_GAP else owner_id for owner_id in smoothed_owner_ids]
 
     results: list[PossessionState] = []
-    for frame, raw_owner_id, smoothed_owner_id, owner_conf, raw_state in zip(
-        frames, raw_owner_ids, smoothed_owner_ids, owner_confs, raw_states
+    for frame, raw_owner_id, final_owner_id, owner_conf, raw_state in zip(
+        frames, raw_owner_ids, final_owner_ids, owner_confs, raw_states
     ):
-        if raw_state == "unknown":
-            smoothed_owner_id = None
-        source = "heuristic_smoothed" if smoothed_owner_id != raw_owner_id else "heuristic"
-        state = "controlled" if smoothed_owner_id is not None else raw_state
+        source = "heuristic_smoothed" if final_owner_id != raw_owner_id else "heuristic"
+        state = "controlled" if final_owner_id is not None else ("loose" if raw_state == "tied" else raw_state)
         results.append(
             PossessionState(
                 video_id=frame.video_id,
                 frame_idx=frame.frame_idx,
-                ball_owner_track_id=smoothed_owner_id,
+                ball_owner_track_id=final_owner_id,
                 owner_conf=owner_conf,
                 state=state,
                 source=source,

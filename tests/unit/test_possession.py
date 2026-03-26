@@ -125,3 +125,30 @@ def test_estimate_possession_does_not_assign_tied_nearest_owner():
     assert right_states[0].ball_owner_track_id is None
     assert left_states[0].state == "loose"
     assert right_states[0].state == "loose"
+
+
+def test_estimate_possession_does_not_smooth_tied_middle_frame():
+    from src.state.possession import estimate_possession
+
+    frames = [
+        FrameTracks(video_id="demo", frame_idx=1, players=[PlayerTrack(track_id=1, bbox_xyxy=(0.0, 0.0, 10.0, 10.0)), PlayerTrack(track_id=2, bbox_xyxy=(20.0, 0.0, 30.0, 10.0))]),
+        FrameTracks(video_id="demo", frame_idx=2, players=[PlayerTrack(track_id=1, bbox_xyxy=(0.0, 0.0, 10.0, 10.0)), PlayerTrack(track_id=2, bbox_xyxy=(20.0, 0.0, 30.0, 10.0))]),
+        FrameTracks(video_id="demo", frame_idx=3, players=[PlayerTrack(track_id=1, bbox_xyxy=(0.0, 0.0, 10.0, 10.0)), PlayerTrack(track_id=2, bbox_xyxy=(20.0, 0.0, 30.0, 10.0))]),
+    ]
+    balls = [
+        BallObservation(video_id="demo", frame_idx=1, x=5.0, y=2.5, conf=0.99),
+        BallObservation(video_id="demo", frame_idx=2, x=15.0, y=2.5, conf=0.99),
+        BallObservation(video_id="demo", frame_idx=3, x=5.0, y=2.5, conf=0.99),
+    ]
+
+    states = estimate_possession(
+        frames,
+        balls,
+        control_radius_px=20.0,
+        ownership_min_conf=0.5,
+        ownership_max_gap_frames=1,
+    )
+
+    assert [state.ball_owner_track_id for state in states] == [1, None, 1]
+    assert [state.state for state in states] == ["controlled", "loose", "controlled"]
+    assert states[1].source == "heuristic"
