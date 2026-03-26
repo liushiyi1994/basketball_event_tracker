@@ -110,4 +110,6 @@ def test_merge_and_frame_projection_fill_no_action():
 
     frames = build_event_frames("demo", [1, 2, 3, 4, 5, 6], merged, [])
     assert frames[0].events["pass"] == 1
+    assert frames[2].events["pass"] == 1
+    assert frames[2].events["no_action"] == 0
     assert frames[-1].events["no_action"] == 1
