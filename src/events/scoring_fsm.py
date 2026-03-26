@@ -54,6 +54,14 @@ def detect_made_baskets(
             start_frame = ball.frame_idx
             continue
 
+        if state is ScoringState.BALL_CROSSING_HOOP and ball.y < y1:
+            state, start_frame, peak_frame = reset_sequence()
+            continue
+
+        if state is ScoringState.BALL_BELOW_HOOP and ball.y <= y2:
+            state, start_frame, peak_frame = reset_sequence()
+            continue
+
         if state is ScoringState.BALL_ABOVE_HOOP and y1 <= ball.y <= y2:
             state = ScoringState.BALL_CROSSING_HOOP
             peak_frame = ball.frame_idx
