@@ -1,5 +1,6 @@
 from src.eval.detector_metrics import score_ball_run, score_hoop_run
 from src.eval.detector_report import choose_winners, write_selection_config
+from src.io.config import load_config
 from src.io.jsonl import read_json
 from src.io.schema import BallObservation, HoopObservation
 
@@ -31,15 +32,21 @@ def test_detector_scores_and_selection_config(tmp_path):
                 "name": "yolo26_s",
                 "runner": ["python", "tools/detectors/run_ultralytics_predict.py"],
                 "model_path": "models/ball/candidate_yolo26_s.pt",
+                "class_names": ["sports ball"],
             },
             "hoop": {
                 "name": "yolo26_s_control",
                 "runner": ["python", "tools/detectors/run_ultralytics_predict.py"],
                 "model_path": "models/hoop/candidate_yolo26_s.pt",
+                "class_names": ["sports ball"],
             },
         },
+        load_config("configs/detector_bakeoff.yaml")["detectors"],
     )
 
+    saved = read_json(selection_path)
     assert winners["ball"] == "yolo26_s"
     assert winners["hoop"] == "yolo26_s_control"
-    assert read_json(selection_path)["detectors"]["selected"]["ball"] == "yolo26_s"
+    assert saved["detectors"]["selected"]["ball"] == "yolo26_s"
+    assert saved["detectors"]["candidates"]["ball"][0]["name"] == "yolo26_s"
+    assert saved["detectors"]["ball"]["max_gap_frames"] == 3

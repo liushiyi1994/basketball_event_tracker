@@ -1,6 +1,7 @@
 import yaml
 
 from src.cli.evaluate_detectors import main
+from src.detectors.registry import build_ball_detector, build_hoop_detector
 from src.io.config import load_config
 from src.io.jsonl import read_json
 
@@ -43,3 +44,7 @@ def test_evaluate_detectors_cli_writes_summary_and_selection(tmp_path):
     assert {item["name"] for item in summary["ball"]} == {"yolo26_s", "rtdetrv2_s"}
     assert {item["name"] for item in summary["hoop"]} == {"yolo26_s_control"}
     assert summary["ball"][0]["name"] in {"yolo26_s", "rtdetrv2_s"}
+
+    selected_config = load_config(output_dir / "detector_selected.json")
+    assert build_ball_detector(selected_config).name == summary["ball"][0]["name"]
+    assert build_hoop_detector(selected_config).name == "yolo26_s_control"

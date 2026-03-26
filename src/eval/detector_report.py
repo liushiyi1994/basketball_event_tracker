@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from pathlib import Path
 
 from src.io.jsonl import write_json
@@ -19,7 +20,18 @@ def write_selection_config(
     path: str | Path,
     winners: dict[str, str],
     candidate_map: dict[str, dict[str, object]],
+    detector_settings: dict[str, object],
 ) -> None:
+    detectors = deepcopy(detector_settings)
+    detectors["selected"] = {
+        "ball": winners["ball"],
+        "hoop": winners["hoop"],
+    }
+    detectors["candidates"] = {
+        "ball": [deepcopy(candidate_map["ball"])],
+        "hoop": [deepcopy(candidate_map["hoop"])],
+    }
+    detectors["winner_details"] = deepcopy(candidate_map)
     write_json(
         path,
         {
@@ -27,12 +39,6 @@ def write_selection_config(
                 "ball": "selected_ball_backend",
                 "hoop": "selected_hoop_backend",
             },
-            "detectors": {
-                "selected": {
-                    "ball": winners["ball"],
-                    "hoop": winners["hoop"],
-                },
-                "winner_details": candidate_map,
-            },
+            "detectors": detectors,
         },
     )

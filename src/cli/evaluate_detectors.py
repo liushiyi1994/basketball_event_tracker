@@ -89,6 +89,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "ball": candidate_map["ball"][winners["ball"]],
             "hoop": candidate_map["hoop"][winners["hoop"]],
         },
+        config["detectors"],
     )
     return 0
 
