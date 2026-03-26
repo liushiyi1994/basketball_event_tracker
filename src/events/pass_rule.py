@@ -28,9 +28,12 @@ def detect_passes(
         loose_frames = 0
         for look_ahead in range(index + 1, len(possessions)):
             candidate = possessions[look_ahead]
-            if candidate.state != "controlled":
+            if candidate.state == "loose":
                 loose_frames += 1
                 continue
+
+            if candidate.state == "unknown":
+                break
 
             if candidate.ball_owner_track_id == possession.ball_owner_track_id:
                 break

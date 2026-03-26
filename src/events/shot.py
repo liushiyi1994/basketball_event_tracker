@@ -23,7 +23,7 @@ def detect_shot_attempts(
             continue
 
         next_possession = possessions[index + 1]
-        if next_possession.state == "controlled":
+        if next_possession.state != "loose":
             continue
 
         ball = ball_by_frame.get(possession.frame_idx)
