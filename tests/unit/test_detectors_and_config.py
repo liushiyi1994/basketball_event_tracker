@@ -38,3 +38,21 @@ def test_load_video_info_rejects_directory(tmp_path):
         assert "Video path must be a file" in str(exc)
     else:
         raise AssertionError("Expected IsADirectoryError")
+
+
+def test_load_config_uses_repo_default_outside_cwd_and_rejects_bad_yaml(tmp_path, monkeypatch):
+    repo_config = Path(__file__).resolve().parents[2] / "configs" / "indoor.yaml"
+    monkeypatch.chdir(tmp_path)
+
+    config = load_config(repo_config)
+    assert config["control_radius_px"] == 68.0
+
+    bad_config = tmp_path / "bad.yaml"
+    bad_config.write_text("[]\n", encoding="utf-8")
+
+    try:
+        load_config(bad_config)
+    except ValueError as exc:
+        assert "must be a mapping" in str(exc)
+    else:
+        raise AssertionError("Expected ValueError")

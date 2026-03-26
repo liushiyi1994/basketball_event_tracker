@@ -6,6 +6,15 @@ from pathlib import Path
 import yaml
 
 
+def _load_yaml_mapping(handle, *, source: Path) -> dict[str, object]:
+    data = yaml.safe_load(handle)
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError(f"YAML document at {source} must be a mapping")
+    return data
+
+
 def _deep_merge(base: dict[str, object], override: dict[str, object]) -> dict[str, object]:
     merged = deepcopy(base)
     for key, value in override.items():
@@ -19,14 +28,19 @@ def _deep_merge(base: dict[str, object], override: dict[str, object]) -> dict[st
 def load_config(path: str | Path, *, default_path: str | Path = "configs/default.yaml") -> dict[str, object]:
     config_path = Path(path)
     base_path = Path(default_path)
+    if not base_path.is_absolute():
+        base_path = Path(__file__).resolve().parents[2] / base_path
+
+    base_path = base_path.resolve()
 
     with base_path.open("r", encoding="utf-8") as handle:
-        base = yaml.safe_load(handle) or {}
+        base = _load_yaml_mapping(handle, source=base_path)
 
-    if config_path.resolve() == base_path.resolve():
+    config_path = config_path.resolve()
+    if config_path == base_path:
         return base
 
     with config_path.open("r", encoding="utf-8") as handle:
-        override = yaml.safe_load(handle) or {}
+        override = _load_yaml_mapping(handle, source=config_path)
 
     return _deep_merge(base, override)
