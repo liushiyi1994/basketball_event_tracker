@@ -26,13 +26,17 @@ def run_detector_command(
         "frame_paths": [str(path) for path in frame_paths],
         "class_names": list(class_names),
     }
-    completed = subprocess.run(
-        list(runner),
-        input=json.dumps(payload),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        completed = subprocess.run(
+            list(runner),
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        executable = runner[0] if runner else "<missing runner>"
+        raise DetectorInitError(f"Detector runner not found: {executable}") from exc
     if completed.returncode != 0:
         stderr = completed.stderr or ""
         if "ModuleNotFoundError" in stderr or "ImportError" in stderr:
@@ -46,15 +50,21 @@ def run_detector_command(
 
     proposals: list[ProposalBox] = []
     for row in rows:
-        bbox = tuple(float(value) for value in row["bbox_xyxy"])
-        proposals.append(
-            ProposalBox(
-                frame_idx=int(row["frame_idx"]),
-                bbox_xyxy=(bbox[0], bbox[1], bbox[2], bbox[3]),
-                conf=float(row["conf"]),
-                label=str(row["label"]),
-                backend_name=str(row["backend_name"]),
-                source=str(row["source"]),
+        try:
+            bbox_values = row["bbox_xyxy"]
+            bbox = tuple(float(value) for value in bbox_values)
+            if len(bbox) != 4:
+                raise ValueError("bbox_xyxy must contain exactly 4 values")
+            proposals.append(
+                ProposalBox(
+                    frame_idx=int(row["frame_idx"]),
+                    bbox_xyxy=(bbox[0], bbox[1], bbox[2], bbox[3]),
+                    conf=float(row["conf"]),
+                    label=str(row["label"]),
+                    backend_name=str(row["backend_name"]),
+                    source=str(row["source"]),
+                )
             )
-        )
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise DetectorRuntimeError("Detector backend returned malformed proposal rows") from exc
     return proposals

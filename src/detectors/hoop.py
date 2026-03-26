@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.detectors.errors import DetectorInitError
 from src.detectors.external import run_detector_command
 from src.io.schema import HoopObservation
 from src.io.video import VideoInfo
@@ -41,6 +42,9 @@ class SelectedHoopDetector:
             class_names=self.class_names,
             device=str(config["detectors"]["device"]),
         )
-        from src.detectors.temporal import stabilize_hoop_track
+        try:
+            from src.detectors.temporal import stabilize_hoop_track
+        except ModuleNotFoundError as exc:
+            raise DetectorInitError("Detector temporal helpers are unavailable") from exc
 
         return stabilize_hoop_track(video_info.video_id, proposals, config["detectors"]["hoop"])

@@ -2,8 +2,13 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 
 from transformers import RTDetrV2ForObjectDetection
+
+
+def _frame_idx_from_path(frame_path: str) -> int:
+    return int(Path(frame_path).stem)
 
 
 def main() -> int:
@@ -11,10 +16,10 @@ def main() -> int:
     _ = RTDetrV2ForObjectDetection
     rows = []
     label = (payload.get("class_names") or ["object"])[0]
-    for frame_idx, _frame_path in enumerate(payload.get("frame_paths", []), start=1):
+    for frame_path in payload.get("frame_paths", []):
         rows.append(
             {
-                "frame_idx": frame_idx,
+                "frame_idx": _frame_idx_from_path(frame_path),
                 "bbox_xyxy": [0.0, 0.0, 1.0, 1.0],
                 "conf": 0.0,
                 "label": label,
