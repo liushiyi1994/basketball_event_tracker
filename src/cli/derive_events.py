@@ -5,10 +5,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from src.adapters.trackid3x3 import load_trackid3x3
-from src.detectors.ball import StubBallTracker
 from src.detectors.court import StubCourtKeypointDetector
-from src.detectors.hoop import StubHoopDetector
 from src.detectors.pose import NullPoseBackend
+from src.detectors.registry import build_ball_detector, build_hoop_detector
 from src.events.dribble_rule import detect_dribbles
 from src.events.merge import merge_event_candidates
 from src.events.pass_rule import detect_passes
@@ -19,8 +18,10 @@ from src.export.writer import (
     build_event_frames,
     build_event_segments,
     write_ball_tracks,
+    write_detector_diagnostics,
     write_event_frames,
     write_event_segments,
+    write_hoop_tracks,
     write_possession_states,
     write_run_metadata,
 )
@@ -31,9 +32,8 @@ from src.state.possession import estimate_possession
 
 def _build_stub_backends(
     config: dict[str, object],
-) -> tuple[StubBallTracker, StubHoopDetector, StubCourtKeypointDetector, NullPoseBackend]:
-    _ = config
-    return StubBallTracker(), StubHoopDetector(), StubCourtKeypointDetector(), NullPoseBackend()
+) -> tuple[object, object, StubCourtKeypointDetector, NullPoseBackend]:
+    return build_ball_detector(config), build_hoop_detector(config), StubCourtKeypointDetector(), NullPoseBackend()
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -120,6 +120,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     output_dir = Path(args.output)
     write_ball_tracks(output_dir, balls)
+    write_hoop_tracks(output_dir, hoops)
+    write_detector_diagnostics(
+        output_dir,
+        {
+            "ball": ball_backend.diagnostics(),
+            "hoop": hoop_backend.diagnostics(),
+        },
+    )
     write_possession_states(output_dir, possessions)
     write_event_frames(output_dir, event_frames)
     write_event_segments(output_dir, event_segments)

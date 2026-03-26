@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from src.cli.derive_events import main
 from src.io.jsonl import read_json, read_jsonl
 
@@ -33,6 +35,14 @@ def test_cli_writes_all_expected_artifacts(tmp_path):
     ball_tracks_path = output_dir / "ball_tracks.jsonl"
     assert ball_tracks_path.exists()
     assert read_jsonl(ball_tracks_path) == []
+    hoop_tracks_path = output_dir / "hoop_tracks.jsonl"
+    assert hoop_tracks_path.exists()
+    assert read_jsonl(hoop_tracks_path) == []
+    diagnostics = read_json(output_dir / "detector_diagnostics.json")
+    assert diagnostics["ball"]["backend_name"] == "stub_ball"
+    assert diagnostics["hoop"]["backend_name"] == "stub_hoop"
+    assert diagnostics["ball"]["status"] == "ok"
+    assert diagnostics["hoop"]["status"] == "ok"
     assert read_jsonl(output_dir / "possession.jsonl") == [
         {
             "video_id": "video_stub",
@@ -147,6 +157,52 @@ def test_cli_writes_all_expected_artifacts(tmp_path):
         "pose": "null_pose",
     }
     assert metadata["frame_count_from_tracking"] == 3
+
+
+def test_cli_fails_fast_for_missing_selected_model(tmp_path):
+    output_dir = tmp_path / "run"
+    config_path = tmp_path / "selected.yaml"
+    config_path.write_text(
+        """
+backends:
+  ball: selected_ball_backend
+  hoop: selected_hoop_backend
+detectors:
+  mode: off_the_shelf
+  device: cpu
+  ball:
+    top_k: 8
+    min_conf: 0.10
+    max_speed_px: 140.0
+    max_accel_px: 90.0
+    max_gap_frames: 3
+    radius_px_range: [2.0, 18.0]
+  hoop:
+    sample_stride: 5
+    min_conf: 0.35
+  selected:
+    ball: missing_ball
+    hoop: missing_hoop
+  candidates:
+    ball: []
+    hoop: []
+""".strip(),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(Exception):
+        main(
+            [
+                "--video",
+                str(FIXTURE_VIDEO),
+                "--tracking",
+                str(FIXTURE_TRACKING),
+                "--output",
+                str(output_dir),
+                "--config",
+                str(config_path),
+            ]
+        )
 
 
 def test_exported_actor_ids_reference_known_tracking_ids(tmp_path):
