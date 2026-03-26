@@ -16,6 +16,20 @@ def test_stabilize_hoop_track_keeps_dominant_cluster():
     assert hoops[1].bbox_xyxy[0] < 100.0
 
 
+def test_stabilize_hoop_track_emits_dense_per_frame_rows():
+    proposals = [
+        ProposalBox(frame_idx=1, bbox_xyxy=(50.0, 100.0, 70.0, 110.0), conf=0.9, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=3, bbox_xyxy=(52.0, 100.0, 72.0, 110.0), conf=0.9, label="hoop", backend_name="mock", source="mock"),
+    ]
+
+    hoops = stabilize_hoop_track("demo", proposals, {"sample_stride": 2, "min_conf": 0.35}, total_frames=5)
+
+    assert [item.frame_idx for item in hoops] == [1, 2, 3, 4, 5]
+    assert hoops[1].source == "stabilized"
+    assert hoops[1].bbox_xyxy[0] == 51.0
+    assert hoops[-1].bbox_xyxy == hoops[2].bbox_xyxy
+
+
 def test_build_ball_track_links_short_gap_and_emits_missing_when_needed():
     proposals = [
         ProposalBox(frame_idx=1, bbox_xyxy=(10.0, 10.0, 14.0, 14.0), conf=0.95, label="sports ball", backend_name="mock", source="mock"),

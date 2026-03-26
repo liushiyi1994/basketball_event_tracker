@@ -48,7 +48,12 @@ class SelectedHoopDetector:
         except ModuleNotFoundError as exc:
             raise DetectorInitError("Detector temporal helpers are unavailable") from exc
 
-        return stabilize_hoop_track(video_info.video_id, proposals, config["detectors"]["hoop"])
+        return stabilize_hoop_track(
+            video_info.video_id,
+            proposals,
+            config["detectors"]["hoop"],
+            total_frames=video_info.frame_count,
+        )
 
     def detect(
         self,

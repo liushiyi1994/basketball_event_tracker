@@ -70,7 +70,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             class_names=[str(item) for item in candidate["class_names"]],  # type: ignore[index]
             device=str(config["detectors"]["device"]),
         )
-        rows = stabilize_hoop_track(video_info.video_id, proposals, config["detectors"]["hoop"])  # type: ignore[index]
+        rows = stabilize_hoop_track(
+            video_info.video_id,
+            proposals,
+            config["detectors"]["hoop"],  # type: ignore[index]
+            total_frames=video_info.frame_count,
+        )
         score = score_hoop_run(rows, runtime_seconds=time.perf_counter() - started)
         candidate_map["hoop"][str(candidate["name"])] = dict(candidate)
         hoop_runs.append({"name": candidate["name"], "score": score})

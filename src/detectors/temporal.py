@@ -15,6 +15,8 @@ def stabilize_hoop_track(
     video_id: str,
     proposals: list[ProposalBox],
     config: dict[str, object],
+    *,
+    total_frames: int | None = None,
 ) -> list[HoopObservation]:
     grouped: dict[int, list[ProposalBox]] = defaultdict(list)
     for proposal in proposals:
@@ -34,7 +36,7 @@ def stabilize_hoop_track(
     )
     dominant_center = _bbox_center(dominant.bbox_xyxy)
 
-    track: list[HoopObservation] = []
+    selected_by_frame: dict[int, ProposalBox] = {}
     for frame_idx in sorted(grouped):
         candidates = sorted(
             grouped[frame_idx],
@@ -45,12 +47,43 @@ def stabilize_hoop_track(
             ),
         )
         chosen = candidates[0]
+        selected_by_frame[frame_idx] = chosen
+
+    observed_frames = sorted(selected_by_frame)
+    frame_start = observed_frames[0]
+    frame_end = total_frames if total_frames is not None else observed_frames[-1]
+    track: list[HoopObservation] = []
+
+    for frame_idx in range(frame_start, frame_end + 1):
+        previous_frames = [observed_frame for observed_frame in observed_frames if observed_frame <= frame_idx]
+        next_frames = [observed_frame for observed_frame in observed_frames if observed_frame >= frame_idx]
+        previous_frame = previous_frames[-1] if previous_frames else None
+        next_frame = next_frames[0] if next_frames else None
+
+        if previous_frame is None and next_frame is None:
+            continue
+        if previous_frame is None:
+            chosen_bbox = selected_by_frame[next_frame].bbox_xyxy  # type: ignore[index]
+            chosen_conf = selected_by_frame[next_frame].conf  # type: ignore[index]
+        elif next_frame is None or previous_frame == next_frame:
+            chosen_bbox = selected_by_frame[previous_frame].bbox_xyxy
+            chosen_conf = selected_by_frame[previous_frame].conf
+        else:
+            previous_box = selected_by_frame[previous_frame]
+            next_box = selected_by_frame[next_frame]
+            fraction = (frame_idx - previous_frame) / (next_frame - previous_frame)
+            chosen_bbox = tuple(
+                previous_value + (next_value - previous_value) * fraction
+                for previous_value, next_value in zip(previous_box.bbox_xyxy, next_box.bbox_xyxy, strict=False)
+            )
+            chosen_conf = previous_box.conf + (next_box.conf - previous_box.conf) * fraction
+
         track.append(
             HoopObservation(
                 video_id=video_id,
                 frame_idx=frame_idx,
-                bbox_xyxy=chosen.bbox_xyxy,
-                conf=chosen.conf,
+                bbox_xyxy=chosen_bbox,
+                conf=chosen_conf,
                 source="stabilized",
             )
         )
