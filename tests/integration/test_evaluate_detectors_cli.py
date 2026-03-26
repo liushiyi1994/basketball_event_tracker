@@ -1,16 +1,31 @@
+import yaml
+
 from src.cli.evaluate_detectors import main
+from src.io.config import load_config
 from src.io.jsonl import read_json
 
 
 def test_evaluate_detectors_cli_writes_summary_and_selection(tmp_path):
     output_dir = tmp_path / "bakeoff"
+    config_path = tmp_path / "detector_bakeoff.yaml"
+    config = load_config("configs/detector_bakeoff.yaml")
+
+    for label, candidates in [
+        ("sports ball", config["detectors"]["candidates"]["ball"]),  # type: ignore[index]
+        ("sports ball", config["detectors"]["candidates"]["hoop"]),  # type: ignore[index]
+    ]:
+        for candidate in candidates:
+            candidate["runner"] = ["python", "tests/fixtures/detectors/mock_runner.py", "--label", label]
+            candidate["model_path"] = "tests/fixtures/synthetic/video_stub.mp4"
+
+    config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
 
     exit_code = main(
         [
             "--video",
             "tests/fixtures/synthetic/video_stub.mp4",
             "--config",
-            "configs/detector_bakeoff.yaml",
+            str(config_path),
             "--manifest",
             "tests/fixtures/detectors/bakeoff_manifest.json",
             "--output",
@@ -25,4 +40,6 @@ def test_evaluate_detectors_cli_writes_summary_and_selection(tmp_path):
     summary = read_json(output_dir / "summary.json")
     assert "ball" in summary
     assert "hoop" in summary
+    assert {item["name"] for item in summary["ball"]} == {"yolo26_s", "rtdetrv2_s"}
+    assert {item["name"] for item in summary["hoop"]} == {"yolo26_s_control"}
     assert summary["ball"][0]["name"] in {"yolo26_s", "rtdetrv2_s"}

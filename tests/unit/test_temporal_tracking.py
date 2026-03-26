@@ -39,3 +39,51 @@ def test_build_ball_track_links_short_gap_and_emits_missing_when_needed():
     assert [item.frame_idx for item in balls] == [1, 2, 3, 4]
     assert balls[2].source == "interpolated"
     assert balls[3].source in {"linked", "detected"}
+
+
+def test_build_ball_track_interpolates_across_multi_frame_gap_within_limit():
+    proposals = [
+        ProposalBox(frame_idx=1, bbox_xyxy=(0.0, 0.0, 4.0, 4.0), conf=0.95, label="sports ball", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=4, bbox_xyxy=(6.0, 6.0, 10.0, 10.0), conf=0.90, label="sports ball", backend_name="mock", source="mock"),
+    ]
+
+    balls = build_ball_track(
+        "demo",
+        proposals,
+        {
+            "top_k": 8,
+            "min_conf": 0.10,
+            "max_speed_px": 20.0,
+            "max_accel_px": 20.0,
+            "max_gap_frames": 2,
+            "radius_px_range": [1.0, 8.0],
+        },
+    )
+
+    assert [item.frame_idx for item in balls] == [1, 2, 3, 4]
+    assert [item.source for item in balls] == ["detected", "interpolated", "interpolated", "linked"]
+    assert (balls[1].x, balls[1].y) == (4.0, 4.0)
+    assert (balls[2].x, balls[2].y) == (6.0, 6.0)
+
+
+def test_build_ball_track_keeps_longer_gaps_missing():
+    proposals = [
+        ProposalBox(frame_idx=1, bbox_xyxy=(0.0, 0.0, 4.0, 4.0), conf=0.95, label="sports ball", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=5, bbox_xyxy=(8.0, 8.0, 12.0, 12.0), conf=0.90, label="sports ball", backend_name="mock", source="mock"),
+    ]
+
+    balls = build_ball_track(
+        "demo",
+        proposals,
+        {
+            "top_k": 8,
+            "min_conf": 0.10,
+            "max_speed_px": 20.0,
+            "max_accel_px": 20.0,
+            "max_gap_frames": 2,
+            "radius_px_range": [1.0, 8.0],
+        },
+    )
+
+    assert [item.frame_idx for item in balls] == [1, 2, 3, 4, 5]
+    assert [item.source for item in balls] == ["detected", "missing", "missing", "missing", "detected"]

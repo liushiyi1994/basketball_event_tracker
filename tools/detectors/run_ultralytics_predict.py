@@ -13,20 +13,46 @@ def _frame_idx_from_path(frame_path: str) -> int:
 
 def main() -> int:
     payload = json.load(sys.stdin)
-    _ = YOLO
+    model_path = Path(payload["model_path"])
+    if not model_path.exists():
+        raise FileNotFoundError(f"Ultralytics model not found: {model_path}")
+
+    allowed_labels = set(payload.get("class_names", []))
+    backend_name = model_path.stem
+    source = f"ultralytics:{model_path.name}"
+    model = YOLO(str(model_path))
     rows = []
-    label = (payload.get("class_names") or ["object"])[0]
     for frame_path in payload.get("frame_paths", []):
-        rows.append(
-            {
-                "frame_idx": _frame_idx_from_path(frame_path),
-                "bbox_xyxy": [0.0, 0.0, 1.0, 1.0],
-                "conf": 0.0,
-                "label": label,
-                "backend_name": "ultralytics",
-                "source": "ultralytics",
-            }
+        frame_idx = _frame_idx_from_path(frame_path)
+        results = model.predict(
+            source=frame_path,
+            conf=0.0,
+            verbose=False,
+            device=str(payload.get("device", "cpu")),
         )
+        for result in results:
+            if result.boxes is None:
+                continue
+            names = result.names
+            for bbox, score, cls_idx in zip(
+                result.boxes.xyxy.tolist(),
+                result.boxes.conf.tolist(),
+                result.boxes.cls.tolist(),
+                strict=False,
+            ):
+                label = names[int(cls_idx)]
+                if label not in allowed_labels:
+                    continue
+                rows.append(
+                    {
+                        "frame_idx": frame_idx,
+                        "bbox_xyxy": [float(value) for value in bbox],
+                        "conf": float(score),
+                        "label": label,
+                        "backend_name": backend_name,
+                        "source": source,
+                    }
+                )
     json.dump(rows, sys.stdout)
     return 0
 

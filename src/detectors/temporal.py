@@ -69,50 +69,74 @@ def build_ball_track(
     if not proposals_by_frame:
         return []
 
-    first_frame = min(proposals_by_frame)
-    last_frame = max(proposals_by_frame)
-    observations: list[BallObservation] = []
     max_gap_frames = int(config["max_gap_frames"])
-    previous_center: tuple[float, float] | None = None
+    detected_frames = sorted(proposals_by_frame)
+    observations: list[BallObservation] = []
 
-    for frame_idx in range(first_frame, last_frame + 1):
-        proposal = proposals_by_frame.get(frame_idx)
-        if proposal is None:
-            if previous_center is None or not observations or frame_idx - observations[-1].frame_idx > max_gap_frames:
-                observations.append(
-                    BallObservation(video_id=video_id, frame_idx=frame_idx, x=None, y=None, conf=0.0, source="missing")
-                )
-                previous_center = None
-                continue
-            next_proposal = proposals_by_frame.get(frame_idx + 1)
-            if next_proposal is None:
-                observations.append(
-                    BallObservation(video_id=video_id, frame_idx=frame_idx, x=None, y=None, conf=0.0, source="missing")
-                )
-                previous_center = None
-                continue
-            next_center = _bbox_center(next_proposal.bbox_xyxy)
-            x = (previous_center[0] + next_center[0]) / 2.0
-            y = (previous_center[1] + next_center[1]) / 2.0
-            observations.append(BallObservation(video_id=video_id, frame_idx=frame_idx, x=x, y=y, conf=0.5, source="interpolated"))
-            previous_center = (x, y)
-            continue
+    first_proposal = proposals_by_frame[detected_frames[0]]
+    previous_center = _bbox_center(first_proposal.bbox_xyxy)
+    observations.append(
+        BallObservation(
+            video_id=video_id,
+            frame_idx=first_proposal.frame_idx,
+            x=previous_center[0],
+            y=previous_center[1],
+            conf=first_proposal.conf,
+            source="detected",
+        )
+    )
 
-        center_x, center_y = _bbox_center(proposal.bbox_xyxy)
-        vx = None if previous_center is None else center_x - previous_center[0]
-        vy = None if previous_center is None else center_y - previous_center[1]
+    for previous_frame_idx, next_frame_idx in zip(detected_frames, detected_frames[1:], strict=False):
+        next_proposal = proposals_by_frame[next_frame_idx]
+        next_center = _bbox_center(next_proposal.bbox_xyxy)
+        gap_frames = next_frame_idx - previous_frame_idx - 1
+
+        if gap_frames > 0:
+            if gap_frames <= max_gap_frames:
+                start_center = _bbox_center(proposals_by_frame[previous_frame_idx].bbox_xyxy)
+                for step in range(1, gap_frames + 1):
+                    fraction = step / (gap_frames + 1)
+                    interpolated_x = start_center[0] + (next_center[0] - start_center[0]) * fraction
+                    interpolated_y = start_center[1] + (next_center[1] - start_center[1]) * fraction
+                    observations.append(
+                        BallObservation(
+                            video_id=video_id,
+                            frame_idx=previous_frame_idx + step,
+                            x=interpolated_x,
+                            y=interpolated_y,
+                            conf=0.5,
+                            source="interpolated",
+                        )
+                    )
+                previous_center = (interpolated_x, interpolated_y)
+            else:
+                for missing_frame_idx in range(previous_frame_idx + 1, next_frame_idx):
+                    observations.append(
+                        BallObservation(
+                            video_id=video_id,
+                            frame_idx=missing_frame_idx,
+                            x=None,
+                            y=None,
+                            conf=0.0,
+                            source="missing",
+                        )
+                    )
+                previous_center = None
+
+        vx = None if previous_center is None else next_center[0] - previous_center[0]
+        vy = None if previous_center is None else next_center[1] - previous_center[1]
         observations.append(
             BallObservation(
                 video_id=video_id,
-                frame_idx=frame_idx,
-                x=center_x,
-                y=center_y,
-                conf=proposal.conf,
+                frame_idx=next_frame_idx,
+                x=next_center[0],
+                y=next_center[1],
+                conf=next_proposal.conf,
                 vx=vx,
                 vy=vy,
                 source="detected" if previous_center is None else "linked",
             )
         )
-        previous_center = (center_x, center_y)
+        previous_center = next_center
 
     return observations
