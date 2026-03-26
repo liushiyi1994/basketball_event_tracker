@@ -30,7 +30,9 @@ def test_cli_writes_all_expected_artifacts(tmp_path):
     exit_code = _run_cli(output_dir)
 
     assert exit_code == 0
-    assert read_jsonl(output_dir / "ball_tracks.jsonl") == []
+    ball_tracks_path = output_dir / "ball_tracks.jsonl"
+    assert ball_tracks_path.exists()
+    assert read_jsonl(ball_tracks_path) == []
     assert read_jsonl(output_dir / "possession.jsonl") == [
         {
             "video_id": "video_stub",
