@@ -34,14 +34,19 @@ def detect_made_baskets(
     peak_frame: int | None = None
     results: list[EventCandidate] = []
 
+    def reset_sequence() -> tuple[ScoringState, None, None]:
+        return ScoringState.IDLE, None, None
+
     for ball in balls:
         hoop = hoop_by_frame.get(ball.frame_idx)
         if hoop is None or ball.x is None or ball.y is None or ball.conf < config.min_ball_conf:
+            state, start_frame, peak_frame = reset_sequence()
             continue
 
         x1, y1, x2, y2 = hoop.bbox_xyxy
         within_x = (x1 - config.crossing_margin_px) <= ball.x <= (x2 + config.crossing_margin_px)
         if not within_x:
+            state, start_frame, peak_frame = reset_sequence()
             continue
 
         if state is ScoringState.IDLE and ball.y < (y1 - config.above_margin_px):
@@ -72,8 +77,6 @@ def detect_made_baskets(
                     source="scoring_fsm_v1",
                 )
             )
-            state = ScoringState.IDLE
-            start_frame = None
-            peak_frame = None
+            state, start_frame, peak_frame = reset_sequence()
 
     return results
