@@ -14,21 +14,37 @@ def detect_rebounds(
     rebound_lookback_frames: int,
     rebound_near_hoop_px: float,
 ) -> list[EventCandidate]:
-    if not shot_attempts or made_baskets:
+    if not shot_attempts:
         return []
 
     last_shot = shot_attempts[-1]
+    has_relevant_made_basket = any(
+        basket.video_id == video_id
+        and basket.start_frame <= last_shot.end_frame
+        and basket.end_frame >= last_shot.start_frame
+        for basket in made_baskets
+    )
+    if has_relevant_made_basket:
+        return []
+
     ball_by_frame = {ball.frame_idx: ball for ball in balls}
     hoop_by_frame = {hoop.frame_idx: hoop for hoop in hoops}
 
     results: list[EventCandidate] = []
-    for possession in possessions:
+    for index, possession in enumerate(possessions):
         if possession.ball_owner_track_id is None or possession.state != "controlled":
             continue
-        if possession.frame_idx < last_shot.end_frame:
+        if possession.frame_idx <= last_shot.end_frame:
             continue
         if possession.frame_idx - last_shot.end_frame > rebound_lookback_frames:
             continue
+        if index > 0:
+            previous = possessions[index - 1]
+            if (
+                previous.state == "controlled"
+                and previous.ball_owner_track_id == possession.ball_owner_track_id
+            ):
+                continue
 
         ball = ball_by_frame.get(possession.frame_idx)
         hoop = hoop_by_frame.get(possession.frame_idx)

@@ -63,6 +63,8 @@ def build_event_frames(
         source = ""
 
         for candidate in event_candidates:
+            if candidate.video_id != video_id:
+                continue
             if candidate.start_frame <= frame_idx <= candidate.end_frame and candidate.label in events:
                 events[candidate.label] = 1
                 events["no_action"] = 0
@@ -74,6 +76,8 @@ def build_event_frames(
                     source = candidate.source
 
         for candidate in aux_candidates:
+            if candidate.video_id != video_id:
+                continue
             if candidate.start_frame <= frame_idx <= candidate.end_frame and candidate.label in AUX_LABELS:
                 aux[candidate.label] = 1
 
