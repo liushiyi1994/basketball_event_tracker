@@ -52,6 +52,28 @@ def test_stabilize_hoop_track_backfills_from_frame_one_for_dense_mode():
     assert all(item.bbox_xyxy == hoops[0].bbox_xyxy for item in hoops)
 
 
+def test_stabilize_hoop_track_prefers_supported_center_cluster_over_left_edge_false_positive():
+    proposals = [
+        ProposalBox(frame_idx=1, bbox_xyxy=(2.0, 300.0, 24.0, 320.0), conf=0.02, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=1, bbox_xyxy=(721.0, 226.0, 739.0, 241.0), conf=0.08, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=2, bbox_xyxy=(3.0, 301.0, 25.0, 321.0), conf=0.02, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=2, bbox_xyxy=(722.0, 226.0, 740.0, 241.0), conf=0.10, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=3, bbox_xyxy=(4.0, 302.0, 26.0, 322.0), conf=0.02, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=3, bbox_xyxy=(723.0, 225.0, 741.0, 240.0), conf=0.05, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=3, bbox_xyxy=(1254.0, 555.0, 1276.0, 575.0), conf=0.04, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=4, bbox_xyxy=(5.0, 303.0, 27.0, 323.0), conf=0.02, label="hoop", backend_name="mock", source="mock"),
+        ProposalBox(frame_idx=4, bbox_xyxy=(718.0, 222.0, 739.0, 240.0), conf=0.09, label="hoop", backend_name="mock", source="mock"),
+    ]
+
+    hoops = stabilize_hoop_track("demo", proposals, {"sample_stride": 1, "min_conf": 0.0})
+
+    centers_x = [((item.bbox_xyxy[0] + item.bbox_xyxy[2]) / 2.0) for item in hoops]
+
+    assert [item.frame_idx for item in hoops] == [1, 2, 3, 4]
+    assert min(centers_x) > 700.0
+    assert max(centers_x) < 760.0
+
+
 def test_build_ball_track_links_short_gap_and_emits_missing_when_needed():
     proposals = [
         ProposalBox(frame_idx=1, bbox_xyxy=(10.0, 10.0, 14.0, 14.0), conf=0.95, label="sports ball", backend_name="mock", source="mock"),

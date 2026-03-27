@@ -38,3 +38,21 @@ detectors:
         runner: ["python", "tools/detectors/run_ultralytics_predict.py"]
         model_path: models/hoop/candidate_yolo26_s.pt
         class_names: ["sports ball"]
+      - name: yoloe26_s_hoop
+        runner: ["python", "tools/detectors/run_yoloe_predict.py"]
+        model_path: models/hoop/candidate_yoloe26_s.pt
+        class_names: ["ring"]
+        track_config:
+          min_conf: 0.0
+      - name: roboflow_basketball_hoop_jsf_2
+        runner: ["python", "tools/detectors/run_roboflow_predict.py"]
+        model_path: basketball-hoop-igupq-2basm/2
+        class_names: ["hoop"]
+        track_config:
+          min_conf: 0.0
+      - name: roboflow_basketball_players_fy4c2_25
+        runner: ["python", "tools/detectors/run_roboflow_predict.py"]
+        model_path: basketball-players-fy4c2/25
+        class_names: ["Hoop"]
+        track_config:
+          min_conf: 0.0

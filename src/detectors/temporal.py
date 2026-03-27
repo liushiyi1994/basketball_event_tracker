@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import dataclass
+from statistics import median
 
 from src.detectors.types import ProposalBox
 from src.io.schema import BallObservation, HoopObservation
@@ -9,6 +11,88 @@ from src.io.schema import BallObservation, HoopObservation
 def _bbox_center(box: tuple[float, float, float, float]) -> tuple[float, float]:
     x1, y1, x2, y2 = box
     return ((x1 + x2) / 2.0, (y1 + y2) / 2.0)
+
+
+@dataclass(slots=True)
+class _HoopCluster:
+    proposals: list[ProposalBox]
+    center_x: float
+    center_y: float
+    frame_indices: set[int]
+    total_conf: float
+
+
+def _cluster_distance_threshold(proposals: list[ProposalBox]) -> float:
+    extents = [
+        max(proposal.bbox_xyxy[2] - proposal.bbox_xyxy[0], proposal.bbox_xyxy[3] - proposal.bbox_xyxy[1])
+        for proposal in proposals
+    ]
+    return max(48.0, median(extents) * 4.0)
+
+
+def _build_hoop_clusters(proposals: list[ProposalBox]) -> list[_HoopCluster]:
+    if not proposals:
+        return []
+
+    clusters: list[_HoopCluster] = []
+    threshold = _cluster_distance_threshold(proposals)
+
+    for proposal in sorted(proposals, key=lambda item: (-item.conf, item.frame_idx)):
+        center_x, center_y = _bbox_center(proposal.bbox_xyxy)
+        if not clusters:
+            clusters.append(
+                _HoopCluster(
+                    proposals=[proposal],
+                    center_x=center_x,
+                    center_y=center_y,
+                    frame_indices={proposal.frame_idx},
+                    total_conf=proposal.conf,
+                )
+            )
+            continue
+
+        distances = [
+            abs(center_x - cluster.center_x) + abs(center_y - cluster.center_y)
+            for cluster in clusters
+        ]
+        nearest_idx, nearest_distance = min(enumerate(distances), key=lambda item: item[1])
+        if nearest_distance > threshold:
+            clusters.append(
+                _HoopCluster(
+                    proposals=[proposal],
+                    center_x=center_x,
+                    center_y=center_y,
+                    frame_indices={proposal.frame_idx},
+                    total_conf=proposal.conf,
+                )
+            )
+            continue
+
+        cluster = clusters[nearest_idx]
+        proposal_count = len(cluster.proposals)
+        cluster.proposals.append(proposal)
+        cluster.frame_indices.add(proposal.frame_idx)
+        cluster.total_conf += proposal.conf
+        cluster.center_x = ((cluster.center_x * proposal_count) + center_x) / (proposal_count + 1)
+        cluster.center_y = ((cluster.center_y * proposal_count) + center_y) / (proposal_count + 1)
+
+    return clusters
+
+
+def _select_dominant_hoop_proposals(proposals: list[ProposalBox]) -> list[ProposalBox]:
+    clusters = _build_hoop_clusters(proposals)
+    if not clusters:
+        return []
+
+    dominant = max(
+        clusters,
+        key=lambda cluster: (
+            len(cluster.frame_indices),
+            cluster.total_conf,
+            len(cluster.proposals),
+        ),
+    )
+    return dominant.proposals
 
 
 def stabilize_hoop_track(
@@ -27,20 +111,20 @@ def stabilize_hoop_track(
     if not grouped:
         return []
 
-    dominant = min(
-        (
-            proposal
-            for proposal in proposals
-            if proposal.conf >= float(config["min_conf"])
-        ),
-        key=lambda item: (_bbox_center(item.bbox_xyxy)[0], _bbox_center(item.bbox_xyxy)[1]),
+    dominant_proposals = _select_dominant_hoop_proposals(
+        [proposal for proposal in proposals if proposal.conf >= float(config["min_conf"])]
     )
+    dominant = max(dominant_proposals, key=lambda item: item.conf)
     dominant_center = _bbox_center(dominant.bbox_xyxy)
 
     selected_by_frame: dict[int, ProposalBox] = {}
-    for frame_idx in sorted(grouped):
+    dominant_grouped: dict[int, list[ProposalBox]] = defaultdict(list)
+    for proposal in dominant_proposals:
+        dominant_grouped[proposal.frame_idx].append(proposal)
+
+    for frame_idx in sorted(dominant_grouped):
         candidates = sorted(
-            grouped[frame_idx],
+            dominant_grouped[frame_idx],
             key=lambda item: (
                 abs(_bbox_center(item.bbox_xyxy)[0] - dominant_center[0])
                 + abs(_bbox_center(item.bbox_xyxy)[1] - dominant_center[1]),

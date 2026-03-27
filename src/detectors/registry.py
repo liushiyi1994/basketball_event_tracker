@@ -47,4 +47,5 @@ def build_hoop_detector(config: dict[str, object]) -> StubHoopDetector | Selecte
         runner=[str(part) for part in candidate["runner"]],
         model_path=str(candidate["model_path"]),
         class_names=[str(name) for name in candidate.get("class_names", [])],
+        track_config=dict(candidate.get("track_config", {})),
     )

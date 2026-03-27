@@ -11,6 +11,7 @@ from src.detectors.frame_source import extract_frames
 from src.detectors.temporal import build_ball_track, stabilize_hoop_track
 from src.eval.detector_metrics import score_ball_run, score_hoop_run
 from src.eval.detector_report import choose_winners, write_selection_config
+from src.eval.detector_visualization import write_review_images
 from src.io.config import load_config
 from src.io.jsonl import write_json
 from src.io.video import load_video_info
@@ -46,6 +47,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ball_runs: list[dict[str, object]] = []
     hoop_runs: list[dict[str, object]] = []
     candidate_map: dict[str, dict[str, dict[str, object]]] = {"ball": {}, "hoop": {}}
+    ball_proposals_by_candidate: dict[str, list[object]] = {}
+    hoop_rows_by_candidate: dict[str, list[object]] = {}
 
     for candidate in config["detectors"]["candidates"]["ball"]:  # type: ignore[index]
         started = time.perf_counter()
@@ -59,6 +62,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         rows = build_ball_track(video_info.video_id, proposals, config["detectors"]["ball"])  # type: ignore[index]
         score = score_ball_run(rows, runtime_seconds=time.perf_counter() - started)
         candidate_map["ball"][str(candidate["name"])] = dict(candidate)
+        ball_proposals_by_candidate[str(candidate["name"])] = proposals
         ball_runs.append({"name": candidate["name"], "score": score})
 
     for candidate in config["detectors"]["candidates"]["hoop"]:  # type: ignore[index]
@@ -70,14 +74,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             class_names=[str(item) for item in candidate["class_names"]],  # type: ignore[index]
             device=str(config["detectors"]["device"]),
         )
+        hoop_config = dict(config["detectors"]["hoop"])  # type: ignore[arg-type]
+        hoop_config.update(candidate.get("track_config", {}))  # type: ignore[union-attr]
         rows = stabilize_hoop_track(
             video_info.video_id,
             proposals,
-            config["detectors"]["hoop"],  # type: ignore[index]
+            hoop_config,
             frame_indices=frame_indices,
         )
         score = score_hoop_run(rows, runtime_seconds=time.perf_counter() - started)
         candidate_map["hoop"][str(candidate["name"])] = dict(candidate)
+        hoop_rows_by_candidate[str(candidate["name"])] = rows
         hoop_runs.append({"name": candidate["name"], "score": score})
 
     summary = {
@@ -95,6 +102,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             "hoop": candidate_map["hoop"][winners["hoop"]],
         },
         config["detectors"],
+    )
+    review_dir = output_dir / "review"
+    winning_ball_name = winners["ball"]
+    for hoop_run in summary["hoop"]:
+        hoop_name = str(hoop_run["name"])
+        write_review_images(
+            frame_paths=frame_paths,
+            ball_proposals=ball_proposals_by_candidate[winning_ball_name],  # type: ignore[arg-type]
+            hoop_rows=hoop_rows_by_candidate[hoop_name],  # type: ignore[arg-type]
+            output_dir=review_dir / hoop_name,
+        )
+    write_json(
+        review_dir / "index.json",
+        {
+            "selected_ball": winning_ball_name,
+            "selected_hoop": winners["hoop"],
+            "hoop_candidates": [str(item["name"]) for item in summary["hoop"]],
+        },
     )
     return 0
 

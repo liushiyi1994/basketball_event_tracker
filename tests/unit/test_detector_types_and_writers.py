@@ -20,6 +20,12 @@ def test_detector_config_and_artifact_writers_round_trip(tmp_path):
     assert config["detectors"]["candidates"]["ball"][0]["name"] == "yolo26_s"
     assert config["detectors"]["candidates"]["hoop"][0]["name"] == "yolo26_s_control"
     assert config["detectors"]["candidates"]["hoop"][0]["class_names"] == ["sports ball"]
+    assert config["detectors"]["candidates"]["hoop"][1]["name"] == "yoloe26_s_hoop"
+    assert config["detectors"]["candidates"]["hoop"][1]["class_names"] == ["ring"]
+    assert config["detectors"]["candidates"]["hoop"][2]["name"] == "roboflow_basketball_hoop_jsf_2"
+    assert config["detectors"]["candidates"]["hoop"][2]["class_names"] == ["hoop"]
+    assert config["detectors"]["candidates"]["hoop"][3]["name"] == "roboflow_basketball_players_fy4c2_25"
+    assert config["detectors"]["candidates"]["hoop"][3]["class_names"] == ["Hoop"]
 
     hoops = [
         HoopObservation(video_id="demo", frame_idx=1, bbox_xyxy=(10.0, 20.0, 30.0, 40.0), conf=0.9, source="stabilized"),

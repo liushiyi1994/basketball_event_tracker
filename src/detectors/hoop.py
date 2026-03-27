@@ -28,6 +28,7 @@ class SelectedHoopDetector:
     runner: list[str]
     model_path: str
     class_names: list[str]
+    track_config: dict[str, object] | None = None
 
     def detect_from_frames(
         self,
@@ -48,10 +49,12 @@ class SelectedHoopDetector:
         except ModuleNotFoundError as exc:
             raise DetectorInitError("Detector temporal helpers are unavailable") from exc
 
+        hoop_config = dict(config["detectors"]["hoop"])
+        hoop_config.update(self.track_config or {})
         return stabilize_hoop_track(
             video_info.video_id,
             proposals,
-            config["detectors"]["hoop"],
+            hoop_config,
             total_frames=video_info.frame_count,
         )
 
