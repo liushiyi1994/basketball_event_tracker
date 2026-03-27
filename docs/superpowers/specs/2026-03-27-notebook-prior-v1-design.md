@@ -258,7 +258,27 @@ Each row should be able to record:
 
 This artifact is necessary because the user explicitly wants the notebook-derived signals preserved for inspection rather than hidden behind final labels.
 
-### 8.3 Ball and hoop outputs
+### 8.3 Human-review image outputs
+
+Evaluation should also produce image artifacts for human review rather than relying only on JSON sidecars.
+
+At minimum, V1 evaluation outputs should include:
+- sampled annotated frames showing `ball` and `rim` detections
+- sampled annotated frames showing action-prior boxes such as `player-jump-shot`, `player-layup-dunk`, `ball-in-basket`, and `player-shot-block`
+- event review frames around each emitted canonical event
+- clear overlays for matched track IDs when actor attribution is available
+
+Preferred output shape:
+- an `evaluation_images/` directory under the run output
+- stable filenames keyed by event type, frame index, and clip or video ID
+
+The purpose of these images is fast manual validation:
+- confirm the detector is looking at the right object
+- confirm the prior class is reasonable
+- confirm actor attribution is plausible
+- confirm the final canonical event is supported by visible evidence
+
+### 8.4 Ball and hoop outputs
 
 Continue writing:
 - `ball_tracks.jsonl`
@@ -302,7 +322,18 @@ Add a small synthetic or captured fixture path that exercises:
 - ball-in-basket prior -> made basket
 - shot-block prior -> block
 
-### 10.3 Deferred evaluation
+### 10.3 Human-review evaluation outputs
+
+The evaluation path must generate annotated image outputs for manual review.
+
+Required review images:
+- detection snapshots for ball and rim quality checks
+- prior snapshots for shot, layup/dunk, made-basket, and block evidence
+- event-window snapshots for every emitted canonical event on the reviewed clip
+
+These images are part of the acceptance surface for V1 because the user wants to examine results visually before expanding to more events.
+
+### 10.4 Deferred evaluation
 
 Model ranking and broader bake-off work are still valid future steps, but they are not required before this narrower V1 integration if the notebook-backed detector is the chosen first backend.
 
